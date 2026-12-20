@@ -73,5 +73,34 @@ class SecureStorageService {
   Future<void> clearAll() async {
     await _storage.deleteAll();
   }
+
+  // Generic string-set helpers used by favorites, compare set, recent searches.
+  Future<Set<String>> readStringSet(String key) async {
+    final raw = await _storage.read(key: key);
+    if (raw == null || raw.isEmpty) return <String>{};
+    return raw.split('\u0001').where((e) => e.isNotEmpty).toSet();
+  }
+
+  Future<void> writeStringSet(String key, Set<String> values) async {
+    if (values.isEmpty) {
+      await _storage.delete(key: key);
+      return;
+    }
+    await _storage.write(key: key, value: values.join('\u0001'));
+  }
+
+  Future<String?> readString(String key) => _storage.read(key: key);
+
+  Future<void> writeString(String key, String value) =>
+      _storage.write(key: key, value: value);
+
+  Future<void> writeBool(String key, bool value) =>
+      _storage.write(key: key, value: value.toString());
+
+  Future<bool?> readBool(String key) async {
+    final v = await _storage.read(key: key);
+    if (v == null) return null;
+    return v == 'true';
+  }
 }
 

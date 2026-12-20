@@ -1,29 +1,27 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import '../../core/config/env_config.dart';
 
 class AppConfig {
-  static Future<void> initialize({Environment env = Environment.dev}) async {
+  static Future<void> initialize({Environment? env}) async {
     WidgetsFlutterBinding.ensureInitialized();
 
-    // Initialize Environment (dev, staging, prod)
+    // Respect --dart-define=ENV / API_BASE_URL unless explicitly overridden.
     EnvConfig.initialize(env);
 
-    // Lock to portrait orientation for ergonomic thumb-zone usage
+    // Lock to portrait orientation for ergonomic thumb-zone usage.
     await SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,
     ]);
 
-    // Transparent status bar for edge-to-edge luxury design
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        systemNavigationBarColor: Colors.white,
+        statusBarColor: Color(0x00000000),
+        statusBarIconBrightness: Brightness.dark,
+        systemNavigationBarColor: Color(0xFFF7F9FC),
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
     );
   }
 }
-

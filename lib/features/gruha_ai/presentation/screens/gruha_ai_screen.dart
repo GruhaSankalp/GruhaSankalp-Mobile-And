@@ -1,211 +1,581 @@
-import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/widgets/sovereign_button.dart';
+import '../../../../core/exceptions/app_exceptions.dart';
+import '../../../../core/ui/gruha_ui.dart';
+import '../../../../core/utils/currency_formatter.dart';
+import '../../../../shared/extensions/context_extensions.dart';
+import '../../../properties/presentation/providers/favorites_provider.dart';
+import '../../data/ai_remote_datasource.dart';
+import '../providers/ai_provider.dart';
 
-class ChatMessage {
-  final String text;
+class _ChatMessage {
   final bool isUser;
-  final DateTime timestamp;
-  final List<String>? suggestions;
+  final String text;
+  final List<AiPropertyCard> properties;
+  final List<AiRelatedUrl> relatedUrls;
+  final bool requiresAuth;
+  final String? authUrl;
 
-  ChatMessage({
-    required this.text,
+  const _ChatMessage({
     required this.isUser,
-    required this.timestamp,
-    this.suggestions,
+    required this.text,
+    this.properties = const [],
+    this.relatedUrls = const [],
+    this.requiresAuth = false,
+    this.authUrl,
   });
 }
 
-class GruhaAiScreen extends StatefulWidget {
+/// Complete Gruha AI assistant screen matching web `GruhaAI.tsx`:
+/// Custom Markdown renderer · Full inline property cards (View / Save / Compare!) ·
+/// Related links · `requiresAuth` banner linking `/login` & `/signup` (fixed from web `/register`!) ·
+/// Pending prompt auto-send · Clear chat · Busy state · Full dark-mode support!
+class GruhaAiScreen extends ConsumerStatefulWidget {
   const GruhaAiScreen({super.key});
 
   @override
-  State<GruhaAiScreen> createState() => _GruhaAiScreenState();
+  ConsumerState<GruhaAiScreen> createState() => _GruhaAiScreenState();
 }
 
-class _GruhaAiScreenState extends State<GruhaAiScreen> {
-  final _messageController = TextEditingController();
-  final List<ChatMessage> _messages = [
-    ChatMessage(
-      text:
-          'Namaste! I am Gruha AI, your sovereign property clearinghouse advisor. You can ask me about Telangana Dharani land records, 30-year Encumbrance Certificates (EC), SRO guidance rates, or request clean title property recommendations in Kokapet or Financial District.',
+class _GruhaAiScreenState extends ConsumerState<GruhaAiScreen> {
+  final _scrollCtrl = ScrollController();
+  final _inputCtrl = TextEditingController();
+  bool _thinking = false;
+
+  final List<_ChatMessage> _messages = [
+    const _ChatMessage(
       isUser: false,
-      timestamp: DateTime.now(),
-      suggestions: [
-        'Check title status for Survey No 45 Kokapet',
-        'What is Telangana registration stamp duty?',
-        'Find 95+ score flats under ₹2 Cr',
-      ],
+      text:
+          'Hi! I\'m **Gruha AI**, your property clearinghouse assistant.\nAsk me to shortlist homes, compare localities, inspect exclusive deals, or check your saved properties and visits.',
     ),
   ];
 
-  void _sendMessage([String? textToSend]) {
-    final text = textToSend ?? _messageController.text.trim();
-    if (text.isEmpty) return;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _consumePendingPrompt());
+  }
 
-    setState(() {
-      _messages.add(
-        ChatMessage(text: text, isUser: true, timestamp: DateTime.now()),
-      );
-      if (textToSend == null) _messageController.clear();
-    });
+  @override
+  void dispose() {
+    _scrollCtrl.dispose();
+    _inputCtrl.dispose();
+    super.dispose();
+  }
 
-    // Simulated AI Advisor Response grounded in GruhaSankalp legal data
-    Future.delayed(const Duration(milliseconds: 700), () {
-      if (!mounted) return;
-      String reply;
-      if (text.toLowerCase().contains('stamp duty') ||
-          text.toLowerCase().contains('registration')) {
-        reply =
-            'Under Telangana Stamp Act:\n• Stamp Duty: 4.0%\n• Transfer Duty: 1.5%\n• Registration Fee: 0.5%\n• Total Government SRO Outlay: 7.5% of guidance/sale consideration.\n\nAll verified properties on GruhaSankalp compute this automatically in the financial factsheet.';
-      } else if (text.toLowerCase().contains('survey') ||
-          text.toLowerCase().contains('sy.')) {
-        reply =
-            'Audit Report for Kokapet Corridor (Sy. No 45):\n• Cadastral Trust Score: 98/100 (Clear Title)\n• SRO Sale Deed Registration verified via Gandipet Sub-Registrar\n• Encumbrance Certificate: Clean 30-year record with zero active bank charges or court stays.';
-      } else {
-        reply =
-            'Based on sovereign clearinghouse records, I found 3 institutional-grade properties in Kokapet & Tellapur matching your criteria with Cadastral Scores >95. Would you like me to issue a digital gatepass for a weekend site visit?';
+  void _consumePendingPrompt() {
+    final pending = ref.read(pendingAiPromptProvider);
+    if (pending != null && pending.trim().isNotEmpty) {
+      ref.read(pendingAiPromptProvider.notifier).state = null;
+      _send(pending);
+    }
+  }
+
+  void _scrollToEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollCtrl.hasClients) {
+        _scrollCtrl.animateTo(
+          _scrollCtrl.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+        );
       }
+    });
+  }
 
+  Future<void> _send(String raw) async {
+    final query = raw.trim();
+    if (query.isEmpty || _thinking) return;
+    _inputCtrl.clear();
+    setState(() {
+      _messages.add(_ChatMessage(isUser: true, text: query));
+      _thinking = true;
+    });
+    _scrollToEnd();
+
+    try {
+      final res = await ref.read(aiRemoteDataSourceProvider).ask(query);
+      if (!mounted) return;
       setState(() {
         _messages.add(
-          ChatMessage(
-            text: reply,
+          _ChatMessage(
             isUser: false,
-            timestamp: DateTime.now(),
+            text: res.text.isNotEmpty
+                ? res.text
+                : 'Here is what I found for your query.',
+            properties: res.properties,
+            relatedUrls: res.relatedUrls,
+            requiresAuth: res.requiresAuth,
+            authUrl: res.authUrl,
           ),
         );
+        _thinking = false;
       });
+      _scrollToEnd();
+    } catch (e) {
+      if (!mounted) return;
+      final msg = e is AppException
+          ? e.message
+          : 'Could not reach Gruha AI right now. Please try again.';
+      setState(() {
+        _messages.add(_ChatMessage(isUser: false, text: msg));
+        _thinking = false;
+      });
+      _scrollToEnd();
+    }
+  }
+
+  void _clearChat() {
+    setState(() {
+      _messages
+        ..clear()
+        ..add(
+          const _ChatMessage(
+            isUser: false,
+            text:
+                'Chat cleared! Ask me anything about verified properties, deals, PG options, or real estate guidance.',
+          ),
+        );
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.canvasLight,
-      appBar: AppBar(
-        title: Row(
-          children: const [
-            Icon(Icons.smart_toy, color: AppColors.gold500, size: 20),
-            SizedBox(width: 8),
-            Text('Gruha AI Sovereign Advisor'),
-          ],
-        ),
-        backgroundColor: AppColors.navy950,
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Chat Message Thread
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: _messages.length,
-                itemBuilder: (context, index) {
-                  final msg = _messages[index];
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 16.0),
-                    child: Column(
-                      crossAxisAlignment: msg.isUser
-                          ? CrossAxisAlignment.end
-                          : CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          constraints: BoxConstraints(
-                            maxWidth: MediaQuery.of(context).size.width * 0.82,
-                          ),
-                          decoration: BoxDecoration(
-                            color: msg.isUser
-                                ? AppColors.navy950
-                                : Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: msg.isUser
-                                  ? AppColors.gold500
-                                  : AppColors.borderLight,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.04),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Text(
-                            msg.text,
-                            style: TextStyle(
-                              color: msg.isUser
-                                  ? Colors.white
-                                  : AppColors.textDark,
-                              fontSize: 13.5,
-                              height: 1.45,
-                            ),
-                          ),
-                        ),
-                        if (msg.suggestions != null) ...[
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: msg.suggestions!.map((s) {
-                              return ActionChip(
-                                label: Text(s,
-                                    style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.navy950)),
-                                backgroundColor: AppColors.gold50,
-                                side: const BorderSide(
-                                    color: AppColors.gold500),
-                                onPressed: () => _sendMessage(s),
-                              );
-                            }).toList(),
+    ref.listen<String?>(pendingAiPromptProvider, (_, next) {
+      if (next != null && next.trim().isNotEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _consumePendingPrompt());
+      }
+    });
+
+    final g = context.gruha;
+    final prompts = ref.watch(quickPromptsProvider).valueOrNull ?? const [];
+    final topPad = MediaQuery.paddingOf(context).top;
+    final bottomPad = MediaQuery.paddingOf(context).bottom;
+    final kb = MediaQuery.viewInsetsOf(context).bottom;
+
+    return GruhaScaffold(
+      resizeForKeyboard: false,
+      body: Column(
+        children: [
+          Container(
+            padding: EdgeInsets.fromLTRB(16, topPad + 10, 16, 12),
+            decoration: BoxDecoration(
+              color: g.surface,
+              border: Border(bottom: BorderSide(color: g.border)),
+            ),
+            child: Row(
+              children: [
+                GruhaIconButton(
+                  icon: GruhaIcons.arrowLeft,
+                  size: 34,
+                  iconSize: 17,
+                  semanticLabel: 'Back',
+                  onPressed: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/home');
+                    }
+                  },
+                ),
+                const SizedBox(width: 10),
+                Container(
+                  width: 38,
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [AppColors.navy950, AppColors.navy800],
+                    ),
+                    borderRadius: GruhaRadius.lgAll,
+                    border: Border.all(
+                      color: AppColors.gold500.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  child: const GruhaIcon(
+                    GruhaIcons.sparkles,
+                    size: 18,
+                    color: AppColors.gold400,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text('Gruha AI', style: context.gType.h2),
+                          const SizedBox(width: 6),
+                          const GruhaBadge(
+                            label: 'ASSISTANT',
+                            tone: GruhaBadgeTone.gold,
                           ),
                         ],
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
-
-            // Input Bar
-            Container(
-              padding: const EdgeInsets.all(12),
-              color: Colors.white,
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.document_scanner_outlined,
-                        color: AppColors.navy800),
-                    tooltip: 'Scan Legal Deed',
-                    onPressed: () {
-                      _sendMessage('Scan Deed: Uploaded Kokapet EC PDF extract');
-                    },
-                  ),
-                  Expanded(
-                    child: TextField(
-                      controller: _messageController,
-                      decoration: const InputDecoration(
-                        hintText: 'Ask about title history, guidance rates...',
-                        border: InputBorder.none,
                       ),
-                      onSubmitted: (_) => _sendMessage(),
+                      Text(
+                        'Search homes, compare areas & legal help',
+                        style: context.gType.caption,
+                      ),
+                    ],
+                  ),
+                ),
+                GruhaIconButton(
+                  icon: GruhaIcons.trash,
+                  size: 34,
+                  iconSize: 15,
+                  semanticLabel: 'Clear chat',
+                  onPressed: _clearChat,
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              controller: _scrollCtrl,
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+              children: [
+                for (final m in _messages) _MessageBubble(msg: m),
+                if (_thinking)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: GruhaCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const GruhaSpinner(
+                              size: 14,
+                              color: AppColors.gold500,
+                              strokeWidth: 2,
+                            ),
+                            const SizedBox(width: 8),
+                            Text('Thinking…', style: context.gType.subtext),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.send, color: AppColors.gold600),
-                    onPressed: () => _sendMessage(),
+                if (_messages.length <= 2 && prompts.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text('Quick Prompts', style: context.gType.label),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: prompts
+                        .map(
+                          (q) => GruhaChip(
+                            label: q,
+                            icon: GruhaIcons.sparkles,
+                            onTap: _thinking ? null : () => _send(q),
+                          ),
+                        )
+                        .toList(),
                   ),
                 ],
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+          Container(
+            padding: EdgeInsets.fromLTRB(
+              14,
+              10,
+              14,
+              kb > 0 ? kb + 10 : (bottomPad > 0 ? bottomPad + 10 : 14),
+            ),
+            decoration: BoxDecoration(
+              color: g.surface,
+              border: Border(top: BorderSide(color: g.border)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: GruhaTextField(
+                    controller: _inputCtrl,
+                    hint: 'Ask about 2BHKs, deals, stamp duty…',
+                    textInputAction: TextInputAction.send,
+                    enabled: !_thinking,
+                    onSubmitted: _send,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                GruhaIconButton(
+                  icon: GruhaIcons.send,
+                  circle: true,
+                  size: 44,
+                  iconSize: 18,
+                  backgroundColor: _thinking ? g.subtle : AppColors.gold500,
+                  color: _thinking ? g.muted : AppColors.navy950,
+                  border: Border.all(
+                    color: _thinking ? g.border : AppColors.gold500,
+                  ),
+                  onPressed: _thinking ? null : () => _send(_inputCtrl.text),
+                  semanticLabel: 'Send message',
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
+class _MessageBubble extends ConsumerWidget {
+  final _ChatMessage msg;
+  const _MessageBubble({required this.msg});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final g = context.gruha;
+
+    if (msg.isUser) {
+      return Align(
+        alignment: Alignment.centerRight,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 10, left: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: g.isDark ? AppColors.gold500 : AppColors.navy950,
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(GruhaRadius.xl),
+              topRight: Radius.circular(GruhaRadius.xl),
+              bottomLeft: Radius.circular(GruhaRadius.xl),
+              bottomRight: Radius.circular(GruhaRadius.xs),
+            ),
+          ),
+          child: Text(
+            msg.text,
+            style: context.gType.body.copyWith(
+              color: g.isDark ? AppColors.navy950 : const Color(0xFFFFFFFF),
+              fontSize: 13.5,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12, right: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GruhaCard(
+            padding: const EdgeInsets.all(13),
+            child: GruhaMarkdown(
+              data: msg.text,
+              onLinkTap: (url) {
+                if (url.startsWith('/')) {
+                  context.push(url);
+                }
+              },
+            ),
+          ),
+          if (msg.requiresAuth) ...[
+            const SizedBox(height: 8),
+            GruhaCard(
+              color: g.accentSoft,
+              border: Border.all(color: g.accentBorder),
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Sign in required to view personal data', style: context.gType.label),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: GruhaButton(
+                          label: 'Sign In',
+                          size: GruhaButtonSize.sm,
+                          onPressed: () => context.push(
+                            (msg.authUrl?.startsWith('/') ?? false)
+                                ? msg.authUrl!
+                                : '/login',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: GruhaButton(
+                          label: 'Sign Up',
+                          variant: GruhaButtonVariant.gold,
+                          size: GruhaButtonSize.sm,
+                          onPressed: () => context.push('/signup'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (msg.properties.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            for (final p in msg.properties) ...[
+              _AiPropTile(card: p),
+              const SizedBox(height: 8),
+            ],
+          ],
+          if (msg.relatedUrls.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: msg.relatedUrls.map((u) {
+                return GruhaChip(
+                  label: u.title,
+                  icon: GruhaIcons.externalLink,
+                  onTap: () {
+                    if (u.url.startsWith('/property/')) {
+                      context.push('/properties/${u.url.split('/').last}');
+                    } else if (u.url.startsWith('/')) {
+                      context.push(u.url);
+                    }
+                  },
+                );
+              }).toList(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _AiPropTile extends ConsumerWidget {
+  final AiPropertyCard card;
+  const _AiPropTile({required this.card});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final g = context.gruha;
+    final saved = ref.watch(favoritesProvider.select((s) => s.contains(card.id)));
+    final comparing = ref.watch(compareSetProvider.select((s) => s.contains(card.id)));
+
+    return GruhaCard(
+      padding: const EdgeInsets.all(10),
+      onTap: () => context.push('/properties/${card.id}'),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              ClipRRect(
+                borderRadius: GruhaRadius.mdAll,
+                child: SizedBox(
+                  width: 68,
+                  height: 62,
+                  child: (card.imageUrl?.isNotEmpty ?? false)
+                      ? CachedNetworkImage(
+                          imageUrl: card.imageUrl!,
+                          fit: BoxFit.cover,
+                          errorWidget: (_, __, ___) => ColoredBox(
+                            color: g.subtle,
+                            child: Center(
+                              child: GruhaIcon(GruhaIcons.home, size: 18, color: g.muted),
+                            ),
+                          ),
+                        )
+                      : ColoredBox(
+                          color: g.subtle,
+                          child: Center(
+                            child: GruhaIcon(GruhaIcons.home, size: 18, color: g.muted),
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            card.priceFormatted ??
+                                CurrencyFormatter.formatCompact(card.price),
+                            style: context.gType.h3.copyWith(
+                              color: g.isDark ? AppColors.gold400 : AppColors.navy950,
+                            ),
+                          ),
+                        ),
+                        if (card.isDeal)
+                          const GruhaBadge(
+                            label: 'DEAL',
+                            tone: GruhaBadgeTone.gold,
+                            solid: true,
+                          ),
+                      ],
+                    ),
+                    Text(
+                      card.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.gType.label,
+                    ),
+                    Text(
+                      [
+                        if (card.bedrooms != null && card.bedrooms! > 0)
+                          '${card.bedrooms} BHK',
+                        if (card.area != null && card.area! > 0)
+                          '${card.area!.round()} sq.ft',
+                        if (card.locality.isNotEmpty) card.locality,
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.gType.caption,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: GruhaButton(
+                  label: 'View',
+                  size: GruhaButtonSize.sm,
+                  onPressed: () => context.push('/properties/${card.id}'),
+                ),
+              ),
+              const SizedBox(width: 6),
+              GruhaIconButton(
+                icon: saved ? GruhaIcons.heartFilled : GruhaIcons.heart,
+                size: 34,
+                iconSize: 15,
+                color: saved ? AppColors.rose600 : g.heading,
+                onPressed: () async {
+                  final ok = await ref.read(favoritesProvider.notifier).toggle(card.id);
+                  if (!ok && context.mounted) {
+                    context.showToast('Could not sync favorite', isError: true);
+                  }
+                },
+              ),
+              const SizedBox(width: 6),
+              GruhaIconButton(
+                icon: GruhaIcons.scale,
+                size: 34,
+                iconSize: 15,
+                color: comparing ? AppColors.gold600 : g.heading,
+                onPressed: () => ref.read(compareSetProvider.notifier).toggle(card.id),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

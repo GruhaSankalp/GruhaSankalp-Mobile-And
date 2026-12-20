@@ -1,26 +1,30 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+import '../../core/ui/gruha_ui.dart';
 
+/// Convenience theme + overlay toast extension backed by custom `GruhaTheme`.
 extension BuildContextExtensions on BuildContext {
-  ThemeData get theme => Theme.of(this);
-  TextTheme get textTheme => Theme.of(this).textTheme;
-  ColorScheme get colorScheme => Theme.of(this).colorScheme;
+  bool get isDark => gruha.isDark;
+  Color get canvasColor => gruha.canvas;
+  Color get cardSurface => gruha.surface;
+  Color get subtleSurface => gruha.subtle;
+  Color get hairlineBorder => gruha.border;
+  Color get headingColor => gruha.heading;
+  Color get bodyColor => gruha.body;
+  Color get mutedColor => gruha.muted;
 
-  double get screenWidth => MediaQuery.sizeOf(this).width;
-  double get screenHeight => MediaQuery.sizeOf(this).height;
-  EdgeInsets get padding => MediaQuery.paddingOf(this);
-
-  void showSnackBar(String message, {bool isError = false}) {
-    ScaffoldMessenger.of(this).removeCurrentSnackBar();
-    ScaffoldMessenger.of(this).showSnackBar(
-      SnackBar(
-        content: Text(
-          message,
-          style: const TextStyle(fontWeight: FontWeight.w500),
-        ),
-        backgroundColor: isError ? Colors.red.shade800 : const Color(0xFF071E36),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),
-    );
+  void showToast(
+    String message, {
+    bool isError = false,
+    bool isSuccess = false,
+    bool isWarning = false,
+  }) {
+    final kind = isError
+        ? GruhaToastKind.danger
+        : isWarning
+            ? GruhaToastKind.warning
+            : isSuccess
+                ? GruhaToastKind.success
+                : GruhaToastKind.info;
+    GruhaToast.show(this, message, kind: kind);
   }
 }

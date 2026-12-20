@@ -9,6 +9,13 @@ class PropertyRepositoryImpl implements PropertyRepository {
       : _remoteDataSource = remoteDataSource;
 
   @override
+  Future<PropertySearchPage> searchProperties({
+    PropertyFilterCriteria? filter,
+  }) {
+    return _remoteDataSource.searchProperties(filter: filter);
+  }
+
+  @override
   Future<List<PropertyEntity>> getProperties({
     PropertyFilterCriteria? filter,
   }) async {
@@ -21,11 +28,41 @@ class PropertyRepositoryImpl implements PropertyRepository {
   }
 
   @override
+  Future<List<PropertyEntity>> getSimilarProperties(
+    String id, {
+    int limit = 4,
+  }) async {
+    return await _remoteDataSource.getSimilarProperties(id, limit: limit);
+  }
+
+  @override
+  Future<({String phone, String email})?> getOwnerContact(String id) async {
+    return await _remoteDataSource.getOwnerContact(id);
+  }
+
+  @override
+  Future<PropertyEntity> createProperty(Map<String, dynamic> payload) async {
+    return await _remoteDataSource.createProperty(payload);
+  }
+
+  @override
+  Future<void> updateProperty(String id, Map<String, dynamic> payload) async {
+    await _remoteDataSource.updateProperty(id, payload);
+  }
+
+  @override
+  Future<void> deleteProperty(String id) async {
+    await _remoteDataSource.deleteProperty(id);
+  }
+
+  @override
   Future<List<PropertyEntity>> getTrendingCorridorProperties(
-      String corridor) async {
+    String corridor,
+  ) async {
     return await _remoteDataSource.getProperties(
-      filter: PropertyFilterCriteria(locality: corridor),
+      filter: PropertyFilterCriteria(
+        locality: corridor == 'All' ? null : corridor,
+      ),
     );
   }
 }
-

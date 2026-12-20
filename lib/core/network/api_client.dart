@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/env_config.dart';
 import '../constants/app_constants.dart';
@@ -7,32 +8,56 @@ import '../exceptions/app_exceptions.dart';
 import '../storage/secure_storage_service.dart';
 import 'auth_interceptor.dart';
 
+/// Incrementing signal emitted whenever refresh fails and tokens are cleared.
+final sessionExpiredSignalProvider = StateProvider<int>((ref) => 0);
+
 final dioProvider = Provider<Dio>((ref) {
   final storage = ref.watch(secureStorageServiceProvider);
-  final dio = Dio(
-    BaseOptions(
-      baseUrl: EnvConfig.current.apiBaseUrl,
-      connectTimeout: AppConstants.connectTimeout,
-      receiveTimeout: AppConstants.receiveTimeout,
-      sendTimeout: AppConstants.sendTimeout,
-      headers: {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
+  final baseOptions = BaseOptions(
+    baseUrl: EnvConfig.current.apiBaseUrl,
+    connectTimeout: AppConstants.connectTimeout,
+    receiveTimeout: AppConstants.receiveTimeout,
+    sendTimeout: AppConstants.sendTimeout,
+    headers: {
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+    },
+  );
+
+  final dio = Dio(baseOptions);
+  final refreshDio = Dio(baseOptions);
+
+  dio.interceptors.add(
+    AuthInterceptor(
+      storageService: storage,
+      dio: dio,
+      refreshDio: refreshDio,
+      onSessionExpired: () {
+        final current = ref.read(sessionExpiredSignalProvider);
+        ref.read(sessionExpiredSignalProvider.notifier).state = current + 1;
       },
     ),
   );
 
-  dio.interceptors.add(AuthInterceptor(storageService: storage, dio: dio));
-
-  if (EnvConfig.current.enableLogging) {
+  if (EnvConfig.isDev && EnvConfig.current.enableLogging) {
     dio.interceptors.add(
-      LogInterceptor(
-        request: true,
-        requestHeader: true,
-        requestBody: true,
-        responseHeader: false,
-        responseBody: true,
-        error: true,
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          debugPrint('[API] ${options.method} ${options.uri}');
+          handler.next(options);
+        },
+        onResponse: (response, handler) {
+          debugPrint(
+            '[API] ${response.statusCode} ${response.requestOptions.path}',
+          );
+          handler.next(response);
+        },
+        onError: (err, handler) {
+          debugPrint(
+            '[API ERR] ${err.response?.statusCode ?? err.type.name} ${err.requestOptions.path}',
+          );
+          handler.next(err);
+        },
       ),
     );
   }
@@ -108,6 +133,26 @@ class ApiClient {
     }
   }
 
+  Future<Response<T>> patch<T>(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      return await _dio.patch<T>(
+        path,
+        data: data,
+        queryParameters: queryParameters,
+        options: options,
+        cancelToken: cancelToken,
+      );
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
   Future<Response<T>> delete<T>(
     String path, {
     dynamic data,
@@ -128,12 +173,12 @@ class ApiClient {
     }
   }
 
-  /// Multipart File Upload for deeds, encumbrance certificates, property photos
   Future<Response<T>> uploadFile<T>(
     String path, {
     required File file,
     required String fileFieldName,
     Map<String, dynamic>? extraFields,
+    Map<String, dynamic>? queryParameters,
     ProgressCallback? onSendProgress,
   }) async {
     try {
@@ -149,6 +194,40 @@ class ApiClient {
       return await _dio.post<T>(
         path,
         data: formData,
+        queryParameters: queryParameters,
+        onSendProgress: onSendProgress,
+        options: Options(contentType: 'multipart/form-data'),
+      );
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  Future<Response<T>> uploadFiles<T>(
+    String path, {
+    required List<File> files,
+    String fileFieldName = 'files',
+    Map<String, dynamic>? extraFields,
+    Map<String, dynamic>? queryParameters,
+    ProgressCallback? onSendProgress,
+  }) async {
+    try {
+      final multipartFiles = <MultipartFile>[];
+      for (final file in files) {
+        final fileName = file.path.split(Platform.pathSeparator).last;
+        multipartFiles.add(
+          await MultipartFile.fromFile(file.path, filename: fileName),
+        );
+      }
+      final formData = FormData.fromMap({
+        fileFieldName: multipartFiles,
+        if (extraFields != null) ...extraFields,
+      });
+
+      return await _dio.post<T>(
+        path,
+        data: formData,
+        queryParameters: queryParameters,
         onSendProgress: onSendProgress,
         options: Options(contentType: 'multipart/form-data'),
       );
@@ -162,17 +241,28 @@ class ApiClient {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
-        return TimeoutException(message: 'Request connection timed out.');
+        return TimeoutException(message: 'Request timed out. Please retry.');
       case DioExceptionType.badResponse:
         final statusCode = error.response?.statusCode;
         final responseData = error.response?.data;
         String message = 'An unexpected server error occurred.';
 
         if (responseData is Map<String, dynamic>) {
-          message = responseData['message'] ??
-              responseData['title'] ??
-              responseData['error'] ??
-              message;
+          final rawMsg = responseData['message']?.toString();
+          final rawTitle = responseData['title']?.toString();
+          final rawError = responseData['error']?.toString();
+          final extractedErrors =
+              _extractValidationErrors(responseData['errors']);
+
+          if (extractedErrors != null && extractedErrors.isNotEmpty) {
+            message = extractedErrors;
+          } else if (rawMsg != null && rawMsg.trim().isNotEmpty) {
+            message = rawMsg.trim();
+          } else if (rawTitle != null && rawTitle.trim().isNotEmpty) {
+            message = rawTitle.trim();
+          } else if (rawError != null && rawError.trim().isNotEmpty) {
+            message = rawError.trim();
+          }
         }
 
         if (statusCode == 401) {
@@ -181,6 +271,12 @@ class ApiClient {
           return ForbiddenException(message: message, statusCode: 403);
         } else if (statusCode == 404) {
           return NotFoundException(message: message, statusCode: 404);
+        } else if (statusCode == 429) {
+          return ServerException(
+            message:
+                'Too many attempts. Please wait a minute and try again.',
+            statusCode: 429,
+          );
         }
         return ServerException(
           message: message,
@@ -192,9 +288,34 @@ class ApiClient {
       case DioExceptionType.connectionError:
       default:
         return NetworkException(
-          message: 'Unable to reach GruhaSankalp server. Please check connection.',
+          message:
+              'Unable to reach GruhaSankalp server. Please check connection.',
         );
     }
   }
-}
 
+  String? _extractValidationErrors(dynamic rawErrors) {
+    if (rawErrors == null) return null;
+    if (rawErrors is List) {
+      final items = rawErrors
+          .map((e) => e?.toString().trim() ?? '')
+          .where((e) => e.isNotEmpty)
+          .toList();
+      return items.isEmpty ? null : items.first;
+    }
+    if (rawErrors is Map) {
+      final messages = <String>[];
+      for (final entry in rawErrors.entries) {
+        final v = entry.value;
+        if (v is List && v.isNotEmpty) {
+          messages.add(v.first.toString().trim());
+        } else if (v is String && v.trim().isNotEmpty) {
+          messages.add(v.trim());
+        }
+      }
+      final nonEmpty = messages.where((m) => m.isNotEmpty).toList();
+      return nonEmpty.isEmpty ? null : nonEmpty.join('\n');
+    }
+    return null;
+  }
+}

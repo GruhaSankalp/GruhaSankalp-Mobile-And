@@ -7,48 +7,74 @@ class UserModel extends UserEntity {
     super.fullName,
     super.email,
     required super.persona,
+    super.roleId,
+    super.roleName,
+    super.city,
     super.isVerified,
+    super.phoneVerified,
+    super.memberSince,
     super.accessToken,
   });
 
-  factory UserModel.fromJson(Map<String, dynamic> json) {
+  /// Reads the shape returned by `POST /auth/login`, `/auth/signup`,
+  /// `/auth/phone-login` (AuthResponse) or `GET /auth/me` (MeResponse).
+  factory UserModel.fromAuthJson(Map<String, dynamic> json, {String? accessToken}) {
+    final roleId = (json['roleId'] as num?)?.toInt() ?? 0;
+    final roleName = json['roleName'] as String?;
     return UserModel(
-      id: json['id']?.toString() ?? 'usr_${DateTime.now().millisecondsSinceEpoch}',
-      phoneNumber: json['phoneNumber'] ?? json['phone'] ?? '',
-      fullName: json['fullName'] ?? json['name'] ?? 'Sovereign Investor',
-      email: json['email'],
-      persona: _parsePersona(json['persona']?.toString()),
-      isVerified: json['isVerified'] as bool? ?? true,
-      accessToken: json['accessToken'] ?? json['token'],
+      id: json['id']?.toString() ?? '',
+      phoneNumber: (json['phone'] as String?) ?? '',
+      fullName: json['fullName'] as String?,
+      email: json['email'] as String?,
+      persona: roleIdToPersona(roleId),
+      roleId: roleId,
+      roleName: roleName,
+      city: json['city'] as String?,
+      isVerified: json['kycVerified'] as bool? ?? false,
+      phoneVerified: json['phoneVerified'] as bool? ?? false,
+      memberSince: _parseDate(json['memberSince']),
+      accessToken: accessToken ?? json['accessToken'] as String?,
     );
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'phoneNumber': phoneNumber,
-      'fullName': fullName,
-      'email': email,
-      'persona': persona.name,
-      'isVerified': isVerified,
-      'accessToken': accessToken,
-    };
-  }
-
-  static UserPersona _parsePersona(String? val) {
-    switch (val?.toLowerCase()) {
-      case 'tenant':
-        return UserPersona.tenant;
-      case 'owner':
-        return UserPersona.owner;
-      case 'builder':
-        return UserPersona.builder;
-      case 'agent':
-        return UserPersona.agent;
-      case 'buyer':
-      default:
-        return UserPersona.buyer;
-    }
+  static DateTime? _parseDate(dynamic raw) {
+    if (raw is String && raw.isNotEmpty) return DateTime.tryParse(raw);
+    return null;
   }
 }
 
+/// Wraps the token set returned by auth endpoints so the repository can
+/// persist them without peeking into datasource internals.
+class AuthResult {
+  final UserModel user;
+  final String accessToken;
+  final String refreshToken;
+  final DateTime? expiresAt;
+
+  const AuthResult({
+    required this.user,
+    required this.accessToken,
+    required this.refreshToken,
+    this.expiresAt,
+  });
+
+  factory AuthResult.fromJson(Map<String, dynamic> json) {
+    final access = json['accessToken'] as String? ?? '';
+    final refresh = json['refreshToken'] as String? ?? '';
+    final expiresAt = json['expiresAt'] is String
+        ? DateTime.tryParse(json['expiresAt'] as String)
+        : null;
+    return AuthResult(
+      user: UserModel.fromAuthJson(json, accessToken: access),
+      accessToken: access,
+      refreshToken: refresh,
+      expiresAt: expiresAt,
+    );
+  }
+}
+
+class OtpRequestResult {
+  final bool sent;
+  final String? devCode;
+  const OtpRequestResult({required this.sent, this.devCode});
+}
