@@ -6,7 +6,8 @@ import 'gruha_icons.dart';
 import 'gruha_scaffold.dart';
 import 'gruha_theme.dart';
 
-enum GruhaButtonVariant { primary, gold, secondary, outline, ghost, danger }
+/// `inverse` is the white button for navy backgrounds.
+enum GruhaButtonVariant { primary, gold, secondary, outline, ghost, danger, inverse }
 
 enum GruhaButtonSize { sm, md, lg }
 
@@ -55,11 +56,12 @@ class _GruhaButtonState extends State<GruhaButton> {
 
     switch (widget.variant) {
       case GruhaButtonVariant.primary:
+      case GruhaButtonVariant.gold:
         bg = g.primary;
         fg = g.onPrimary;
-      case GruhaButtonVariant.gold:
-        bg = AppColors.gold500;
-        fg = AppColors.navy950;
+      case GruhaButtonVariant.inverse:
+        bg = const Color(0xFFFFFFFF);
+        fg = AppColors.navy900;
       case GruhaButtonVariant.secondary:
         bg = g.subtle;
         fg = g.heading;
@@ -67,7 +69,7 @@ class _GruhaButtonState extends State<GruhaButton> {
       case GruhaButtonVariant.outline:
         bg = const Color(0x00000000);
         fg = g.heading;
-        border = Border.all(color: g.borderStrong, width: 1.2);
+        border = Border.all(color: g.borderStrong);
       case GruhaButtonVariant.ghost:
         bg = const Color(0x00000000);
         fg = g.isDark ? g.accent : g.primary;
@@ -78,9 +80,9 @@ class _GruhaButtonState extends State<GruhaButton> {
 
     final (double height, double hPad, double fontSize, double iconSize) =
         switch (widget.size) {
-      GruhaButtonSize.sm => (34.0, 12.0, 12.5, 14.0),
-      GruhaButtonSize.md => (44.0, 16.0, 13.5, 16.0),
-      GruhaButtonSize.lg => (50.0, 20.0, 14.5, 18.0),
+      GruhaButtonSize.sm => (40.0, 14.0, 13.0, 15.0),
+      GruhaButtonSize.md => (48.0, 18.0, 14.0, 16.0),
+      GruhaButtonSize.lg => (52.0, 20.0, 15.0, 18.0),
     };
 
     final radius = widget.borderRadius ?? GruhaRadius.lgAll;
@@ -97,18 +99,20 @@ class _GruhaButtonState extends State<GruhaButton> {
           const SizedBox(width: 7),
         ],
         Flexible(
-          child: Text(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
             widget.label,
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontFamily: GruhaType.fontFamily,
               fontSize: fontSize,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: fg,
               letterSpacing: 0.1,
               decoration: TextDecoration.none,
             ),
+          ),
           ),
         ),
         if (widget.trailingIcon != null && !widget.isLoading) ...[
@@ -127,7 +131,7 @@ class _GruhaButtonState extends State<GruhaButton> {
         color: bg,
         borderRadius: radius,
         border: _focused
-            ? Border.all(color: AppColors.gold500, width: 2)
+            ? Border.all(color: AppColors.steel, width: 2)
             : border,
       ),
       child: inner,
@@ -216,6 +220,7 @@ class _GruhaIconButtonState extends State<GruhaIconButton> {
     final g = context.gruha;
     final enabled = widget.onPressed != null;
     final bg = widget.backgroundColor ?? g.subtle;
+    // Plain icon buttons have no outline; only custom-coloured ones do.
     final fg = widget.color ?? g.heading;
 
     return Semantics(
@@ -247,7 +252,11 @@ class _GruhaIconButtonState extends State<GruhaIconButton> {
                   color: bg,
                   shape: widget.circle ? BoxShape.circle : BoxShape.rectangle,
                   borderRadius: widget.circle ? null : GruhaRadius.mdAll,
-                  border: widget.border ?? Border.all(color: g.border),
+                  border: widget.border ??
+                      Border.all(
+                          color: widget.backgroundColor == null
+                              ? const Color(0x00000000)
+                              : g.border),
                 ),
                 child: GruhaIcon(
                   widget.icon,
@@ -274,7 +283,7 @@ class _GruhaIconButtonState extends State<GruhaIconButton> {
                       style: const TextStyle(
                         fontFamily: GruhaType.fontFamily,
                         fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: Color(0xFFFFFFFF),
                         height: 1.2,
                         decoration: TextDecoration.none,
@@ -318,24 +327,20 @@ class GruhaFab extends StatelessWidget {
       },
       color: bg,
       borderRadius: GruhaRadius.pillAll,
-      border: Border.all(
-        color: AppColors.gold500.withValues(alpha: 0.55),
-        width: 1.2,
-      ),
       boxShadow: GruhaShadows.floating,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
       semanticLabel: label,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          GruhaIcon(icon, size: 16, color: AppColors.gold400),
+          GruhaIcon(icon, size: 16, color: fg),
           const SizedBox(width: 7),
           Text(
             label,
             style: TextStyle(
               fontFamily: GruhaType.fontFamily,
               fontSize: 13,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: fg,
               decoration: TextDecoration.none,
             ),

@@ -27,14 +27,24 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   late int _tabIdx;
 
   @override
+  void didUpdateWidget(DashboardScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialTab != widget.initialTab) {
+      _tabIdx = _indexOf(widget.initialTab);
+    }
+  }
+
+  static int _indexOf(String tab) => switch (tab) {
+        'enquiries' => 1,
+        'alerts' => 2,
+        'recent' => 3,
+        _ => 0,
+      };
+
+  @override
   void initState() {
     super.initState();
-    _tabIdx = switch (widget.initialTab) {
-      'enquiries' => 1,
-      'alerts' => 2,
-      'recent' => 3,
-      _ => 0,
-    };
+    _tabIdx = _indexOf(widget.initialTab);
   }
 
   void _openGatePass(VisitItem v) {
@@ -220,7 +230,7 @@ class _VisitsTab extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             v.propertyTitle,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: context.gType.h3,
                           ),
@@ -238,7 +248,7 @@ class _VisitsTab extends ConsumerWidget {
                       Text(
                         'Passcode: ${v.gatePasscode}',
                         style: context.gType.bodyStrong.copyWith(
-                          color: AppColors.gold600,
+                          color: AppColors.steel,
                           letterSpacing: 0.8,
                         ),
                       ),
@@ -248,9 +258,8 @@ class _VisitsTab extends ConsumerWidget {
                       children: [
                         Expanded(
                           child: GruhaButton(
-                            label: 'QR Gate Pass',
+                            label: 'Gate pass',
                             size: GruhaButtonSize.sm,
-                            icon: GruhaIcons.qrCode,
                             onPressed: () => onOpenPass(v),
                           ),
                         ),
@@ -461,7 +470,7 @@ class _AlertsTab extends ConsumerWidget {
                       child: const GruhaIcon(
                         GruhaIcons.bell,
                         size: 17,
-                        color: AppColors.gold600,
+                        color: AppColors.steel,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -568,7 +577,7 @@ class _RecentTab extends ConsumerWidget {
                       children: [
                         Text(
                           item.title,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: context.gType.title,
                         ),
@@ -576,7 +585,7 @@ class _RecentTab extends ConsumerWidget {
                         Text(
                           CurrencyFormatter.formatCompact(item.price),
                           style: context.gType.bodyStrong.copyWith(
-                            color: AppColors.gold600,
+                            color: AppColors.steel,
                           ),
                         ),
                       ],

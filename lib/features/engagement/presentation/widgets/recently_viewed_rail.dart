@@ -45,7 +45,7 @@ class RecentlyViewedRail extends ConsumerWidget {
                 const GruhaIcon(
                   GruhaIcons.clock,
                   size: 16,
-                  color: AppColors.gold500,
+                  color: AppColors.steel,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -146,13 +146,13 @@ class _RecentCard extends StatelessWidget {
                       imageUrl: PropertyModel.normalizeImageUrl(item.cover),
                       fit: BoxFit.cover,
                       placeholder: (_, __) => ColoredBox(color: g.subtle),
-                      errorWidget: (_, __, ___) => const ColoredBox(
-                        color: AppColors.navy900,
+                      errorWidget: (_, __, ___) => ColoredBox(
+                        color: context.gruha.primary,
                         child: Center(
                           child: GruhaIcon(
                             GruhaIcons.building,
                             size: 26,
-                            color: AppColors.gold400,
+                            color: context.gruha.onPrimary,
                           ),
                         ),
                       ),
@@ -174,7 +174,7 @@ class _RecentCard extends StatelessWidget {
                           style: TextStyle(
                             fontFamily: GruhaType.fontFamily,
                             fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: const Color(0xFFFFFFFF),
                             decoration: TextDecoration.none,
                           ),

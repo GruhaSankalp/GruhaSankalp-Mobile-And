@@ -13,17 +13,20 @@ import '../extensions/context_extensions.dart';
 class SendEnquiryModal extends ConsumerStatefulWidget {
   final String propertyId;
   final String propertyTitle;
+  final String? initialMessage;
 
   const SendEnquiryModal({
     super.key,
     required this.propertyId,
     required this.propertyTitle,
+    this.initialMessage,
   });
 
   static Future<void> show(
     BuildContext context, {
     required String propertyId,
     required String propertyTitle,
+    String? initialMessage,
   }) {
     return showGruhaSheet(
       context,
@@ -31,6 +34,7 @@ class SendEnquiryModal extends ConsumerStatefulWidget {
       builder: (_) => SendEnquiryModal(
         propertyId: propertyId,
         propertyTitle: propertyTitle,
+        initialMessage: initialMessage,
       ),
     );
   }
@@ -68,7 +72,7 @@ class _SendEnquiryModalState extends ConsumerState<SendEnquiryModal> {
     );
     _emailC = TextEditingController(text: user?.email ?? '');
     _msgC = TextEditingController(
-      text:
+      text: widget.initialMessage ??
           'Hi, I am interested in "${widget.propertyTitle}". Please share details and availability for a visit.',
     );
   }

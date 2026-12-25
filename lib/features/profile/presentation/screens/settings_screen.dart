@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/ui/gruha_ui.dart';
 import '../../../../shared/extensions/context_extensions.dart';
@@ -50,7 +51,7 @@ class SettingsScreen extends ConsumerWidget {
                   leading: const GruhaIcon(
                     GruhaIcons.sparkles,
                     size: 17,
-                    color: AppColors.gold600,
+                    color: AppColors.steel,
                   ),
                   title: 'Welcome Tour',
                   subtitle: 'Replay the quick intro to GruhaSankalp',
@@ -73,14 +74,6 @@ class SettingsScreen extends ConsumerWidget {
                   subtitle: 'Subtle vibration on taps & saves',
                   value: prefs.haptics,
                   onChanged: notifier.setHaptics,
-                ),
-                const GruhaDivider(),
-                GruhaSwitchRow(
-                  icon: GruhaIcons.bell,
-                  title: 'Alert Notifications',
-                  subtitle: 'Stored locally on this device',
-                  value: prefs.pushNotifications,
-                  onChanged: notifier.setPushNotifications,
                 ),
               ],
             ),
@@ -114,7 +107,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 const GruhaDivider(),
                 GruhaListRow(
-                  leading: const GruhaIcon(GruhaIcons.scale, size: 17, color: AppColors.gold600),
+                  leading: const GruhaIcon(GruhaIcons.scale, size: 17, color: AppColors.steel),
                   title: 'Clear Compare List',
                   showChevron: true,
                   onTap: () async {
@@ -157,6 +150,40 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          if (ref.watch(authNotifierProvider).isAuthenticated) ...[
+            const SizedBox(height: 16),
+            Text('Account', style: context.gType.label),
+            const SizedBox(height: 8),
+            GruhaCard(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: GruhaListRow(
+                leading: GruhaIcon(GruhaIcons.trash, size: 17, color: context.gruha.danger),
+                title: 'Delete my account',
+                subtitle: 'Removes your personal data and hides your listings',
+                showChevron: true,
+                onTap: () async {
+                  final ok = await showGruhaConfirm(
+                    context,
+                    title: 'Delete account?',
+                    message: 'This cannot be undone. Your profile, saved homes and alerts are removed and your listings are taken offline.',
+                    confirmLabel: 'Delete account',
+                    destructive: true,
+                  );
+                  if (!ok) return;
+                  final done = await ref
+                      .read(authNotifierProvider.notifier)
+                      .deleteAccount(ref.read(authRemoteDataSourceProvider));
+                  if (!context.mounted) return;
+                  context.showToast(
+                    done ? 'Your account has been deleted' : 'Could not delete your account. Try again.',
+                    isSuccess: done,
+                    isError: !done,
+                  );
+                  if (done) context.go('/home');
+                },
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           Center(
             child: Text(

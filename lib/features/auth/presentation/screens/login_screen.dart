@@ -8,6 +8,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/ui/gruha_ui.dart';
 import '../../../../core/validators/form_validators.dart';
 import '../../../../shared/extensions/context_extensions.dart';
+import '../../../../shared/widgets/reset_password_sheet.dart';
 import '../providers/auth_provider.dart';
 
 /// Custom-UI Login screen matching web `AuthCard.tsx` (`LoginForm` + `PhoneLoginForm`).
@@ -138,54 +139,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
-  void _openForgotSheet() {
-    showGruhaDialog(
-      context,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Reset / Recover Access', style: ctx.gType.h2),
-            const SizedBox(height: 8),
-            Text(
-              'You can sign in instantly using the Phone OTP tab, or contact our help desk to reset your password.',
-              style: ctx.gType.subtext.copyWith(fontSize: 13),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: GruhaButton(
-                    label: 'Use OTP Login',
-                    variant: GruhaButtonVariant.gold,
-                    size: GruhaButtonSize.sm,
-                    onPressed: () {
-                      Navigator.of(ctx).pop();
-                      setState(() => _mode = 1);
-                    },
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: GruhaButton(
-                    label: 'Help Desk',
-                    variant: GruhaButtonVariant.outline,
-                    size: GruhaButtonSize.sm,
-                    onPressed: () {
-                      Navigator.of(ctx).pop();
-                      context.push('/support?tab=callback');
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  void _openForgotSheet() => ResetPasswordSheet.show(context);
 
   @override
   Widget build(BuildContext context) {
@@ -237,7 +191,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: Text(
                     'Create Account',
                     style: context.gType.bodyStrong.copyWith(
-                      color: g.isDark ? AppColors.gold400 : AppColors.navy900,
+                      color: g.isDark ? const Color(0xFFFFFFFF) : AppColors.navy900,
                     ),
                   ),
                 ),
@@ -312,7 +266,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               onTap: _openForgotSheet,
               child: Text(
                 'Forgot?',
-                style: context.gType.label.copyWith(color: AppColors.gold600),
+                style: context.gType.label.copyWith(color: AppColors.steel),
               ),
             ),
           ],
@@ -394,7 +348,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Text(
                   _resendSec > 0 ? 'Resend in ${_resendSec}s' : 'Resend OTP',
                   style: context.gType.label.copyWith(
-                    color: _resendSec > 0 ? context.gruha.muted : AppColors.gold600,
+                    color: _resendSec > 0 ? context.gruha.muted : AppColors.steel,
                   ),
                 ),
               ),

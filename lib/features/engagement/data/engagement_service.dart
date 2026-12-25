@@ -168,28 +168,6 @@ class NotificationItem {
   }
 }
 
-class EscrowItem {
-  final String id;
-  final String propertyId;
-  final num amount;
-  final String status;
-
-  const EscrowItem({
-    required this.id,
-    required this.propertyId,
-    required this.amount,
-    required this.status,
-  });
-
-  factory EscrowItem.fromJson(Map<String, dynamic> json) {
-    return EscrowItem(
-      id: json['id']?.toString() ?? '',
-      propertyId: json['propertyId']?.toString() ?? '',
-      amount: (json['amount'] as num?) ?? num.tryParse('${json['amount']}') ?? 0,
-      status: json['status']?.toString() ?? 'HELD',
-    );
-  }
-}
 
 class SellerStats {
   final int activeListings;
@@ -449,30 +427,6 @@ class EngagementService {
   }
 
   // ── Escrow & Promotions ────────────────────────────────────────────────
-
-  Future<EscrowItem> holdTokenAdvance({
-    required String propertyId,
-    required num amount,
-  }) async {
-    final res = await _client.post('/v1/escrow/token-advance', data: {
-      'propertyId': propertyId,
-      'amount': amount,
-    });
-    return EscrowItem.fromJson(
-      Map<String, dynamic>.from(_unwrap(res.data) as Map),
-    );
-  }
-
-  Future<void> promoteProperty(
-    String propertyId, {
-    String type = 'Spotlight',
-    int days = 7,
-  }) async {
-    await _client.post(
-      '/v1/properties/${Uri.encodeComponent(propertyId)}/promote',
-      data: {'type': type, 'days': days},
-    );
-  }
 
   // ── Seller Hub ─────────────────────────────────────────────────────────
 

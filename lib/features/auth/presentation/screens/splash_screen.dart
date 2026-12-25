@@ -84,7 +84,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                   children: [
                     GruhaButton(
                       label: 'Retry',
-                      variant: GruhaButtonVariant.gold,
+                      variant: GruhaButtonVariant.inverse,
                       size: GruhaButtonSize.sm,
                       expand: false,
                       icon: GruhaIcons.refresh,
@@ -107,26 +107,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                   ],
                 ),
               ] else ...[
-                const SizedBox(
-                  width: 160,
-                  child: GruhaLinearProgress(
-                    height: 3.5,
-                    color: AppColors.gold500,
-                    trackColor: Color(0x33FFFFFF),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                const Text(
-                  'Verified Homes · Direct Owners · Escrow Safe',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: GruhaType.fontFamily,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF94A8BE),
-                    letterSpacing: 0.3,
-                    decoration: TextDecoration.none,
-                  ),
+                const GruhaSpinner(
+                  size: 20,
+                  color: Color(0xB3FFFFFF),
+                  strokeWidth: 2,
                 ),
               ],
             ],

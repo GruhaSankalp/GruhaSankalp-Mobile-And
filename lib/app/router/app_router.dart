@@ -22,6 +22,7 @@ import '../../features/properties/presentation/screens/property_comparison_scree
 import '../../features/properties/presentation/screens/property_detail_screen.dart';
 import '../../features/properties/presentation/screens/search_screen.dart';
 import '../../shared/widgets/main_scaffold_nav.dart';
+import '../../features/tools/presentation/tools_screen.dart';
 
 CustomTransitionPage<T> _fadePage<T>({
   required Widget child,
@@ -94,6 +95,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/post-property',
         pageBuilder: (_, state) =>
             _fadePage(state: state, child: const PostPropertyScreen()),
+      ),
+      GoRoute(
+        path: '/tools',
+        pageBuilder: (_, state) =>
+            _fadePage(state: state, child: const ToolsScreen()),
       ),
       GoRoute(
         path: '/gruha-ai',

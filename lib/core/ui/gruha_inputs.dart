@@ -136,7 +136,7 @@ class _GruhaTextFieldState extends State<GruhaTextField> {
     final borderColor = hasError
         ? g.danger
         : _focused
-            ? (g.isDark ? AppColors.gold500 : AppColors.navy900)
+            ? (g.isDark ? AppColors.steel : AppColors.navy900)
             : g.border;
 
     final formatters = <TextInputFormatter>[
@@ -183,16 +183,6 @@ class _GruhaTextFieldState extends State<GruhaTextField> {
                 color: borderColor,
                 width: _focused || hasError ? 1.4 : 1,
               ),
-              boxShadow: _focused && !hasError
-                  ? [
-                      BoxShadow(
-                        color: (g.isDark ? AppColors.gold500 : AppColors.navy900)
-                            .withValues(alpha: 0.12),
-                        blurRadius: 0,
-                        spreadRadius: 2.5,
-                      ),
-                    ]
-                  : null,
             ),
             child: Row(
               crossAxisAlignment: effectiveMaxLines > 1
@@ -239,10 +229,10 @@ class _GruhaTextFieldState extends State<GruhaTextField> {
                         focusNode: _focus,
                         style: context.gType.body.copyWith(color: g.heading),
                         cursorColor:
-                            g.isDark ? AppColors.gold400 : AppColors.navy900,
+                            g.isDark ? const Color(0xFFFFFFFF) : AppColors.navy900,
                         backgroundCursorColor: g.subtle,
                         selectionColor:
-                            AppColors.gold500.withValues(alpha: 0.35),
+                            AppColors.steel.withValues(alpha: 0.35),
                         obscureText: _obscured,
                         readOnly: widget.readOnly || !widget.enabled,
                         autofocus: widget.autofocus,
@@ -463,13 +453,13 @@ class _PickerSheetState<T> extends State<_PickerSheet<T>> {
                 return GruhaListRow(
                   title: widget.itemLabel(item),
                   titleColor: active
-                      ? (g.isDark ? AppColors.gold400 : AppColors.navy900)
+                      ? (g.isDark ? const Color(0xFFFFFFFF) : AppColors.navy900)
                       : g.heading,
                   trailing: active
                       ? GruhaIcon(
                           GruhaIcons.checkCircle,
                           size: 18,
-                          color: g.isDark ? AppColors.gold400 : AppColors.navy900,
+                          color: g.isDark ? const Color(0xFFFFFFFF) : AppColors.navy900,
                         )
                       : null,
                   onTap: () {
@@ -572,7 +562,7 @@ class _GruhaOtpInputState extends State<GruhaOtpInput> {
                       borderRadius: GruhaRadius.lgAll,
                       border: Border.all(
                         color: (_focus.hasFocus && i == text.length)
-                            ? AppColors.gold500
+                            ? AppColors.steel
                             : (i < text.length ? g.primary : g.border),
                         width: (_focus.hasFocus && i == text.length) ? 1.8 : 1.2,
                       ),

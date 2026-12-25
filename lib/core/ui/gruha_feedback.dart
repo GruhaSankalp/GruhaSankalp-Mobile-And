@@ -434,7 +434,7 @@ class _ToastViewState extends State<_ToastView>
         ),
       GruhaToastKind.info => (
           const Color(0xF20B2948),
-          AppColors.gold400,
+          const Color(0xFFFFFFFF),
           GruhaIcons.info,
         ),
     };
@@ -562,7 +562,7 @@ class GruhaEmptyState extends StatelessWidget {
                 borderRadius: GruhaRadius.xlAll,
                 border: Border.all(color: g.accentBorder),
               ),
-              child: GruhaIcon(icon, size: 26, color: AppColors.gold600),
+              child: GruhaIcon(icon, size: 26, color: AppColors.steel),
             ),
             const SizedBox(height: 14),
             Text(

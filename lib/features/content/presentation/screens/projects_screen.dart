@@ -54,7 +54,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                 ),
                 const SizedBox(height: 10),
                 SizedBox(
-                  height: 34,
+                  height: 40,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: _cities.length,
@@ -142,17 +142,24 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                               ],
                             ),
                             const SizedBox(height: 10),
-                            Row(
+                            Wrap(
+ spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                GruhaIcon(GruhaIcons.mapPin, size: 13, color: g.muted),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    '${p.locality}, ${p.city}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: context.gType.subtext.copyWith(fontSize: 12),
-                                  ),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    GruhaIcon(GruhaIcons.mapPin,
+                                        size: 13, color: g.muted),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        '${p.locality}, ${p.city}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: context.gType.subtext,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                                 if (p.reraId.isNotEmpty)
                                   GruhaBadge(
@@ -183,7 +190,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                                       Text(
                                         CurrencyFormatter.formatCompact(p.priceFrom),
                                         style: context.gType.h3.copyWith(
-                                          color: g.isDark ? AppColors.gold400 : AppColors.navy950,
+                                          color: g.isDark ? const Color(0xFFFFFFFF) : AppColors.navy950,
                                         ),
                                       ),
                                     ],
@@ -196,7 +203,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                               GruhaLinearProgress(
                                 value: 1 - availPct,
                                 height: 5,
-                                color: AppColors.gold500,
+                                color: AppColors.steel,
                               ),
                               const SizedBox(height: 4),
                               Text(
@@ -209,19 +216,17 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                               children: [
                                 Expanded(
                                   child: GruhaButton(
-                                    label: 'Unit Matrix',
+                                    label: 'Units',
                                     variant: GruhaButtonVariant.outline,
                                     size: GruhaButtonSize.sm,
-                                    icon: GruhaIcons.layers,
                                     onPressed: () => _openMatrix(p),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: GruhaButton(
-                                    label: 'View Listings',
+                                    label: 'Listings',
                                     size: GruhaButtonSize.sm,
-                                    icon: GruhaIcons.search,
                                     onPressed: () {
                                       ref.read(propertyFilterProvider.notifier).state =
                                           PropertyFilterCriteria(query: p.name, city: p.city);
@@ -363,7 +368,7 @@ class _ProjectMatrixSheetState extends ConsumerState<_ProjectMatrixSheet> {
                                 Text('Absorption', style: context.gType.label),
                                 Text(
                                   '${m.pct.toStringAsFixed(0)}% Sold',
-                                  style: context.gType.bodyStrong.copyWith(color: AppColors.gold600),
+                                  style: context.gType.bodyStrong.copyWith(color: AppColors.steel),
                                 ),
                               ],
                             ),
@@ -371,7 +376,7 @@ class _ProjectMatrixSheetState extends ConsumerState<_ProjectMatrixSheet> {
                             GruhaLinearProgress(
                               value: m.total > 0 ? m.sold / m.total : 0,
                               height: 7,
-                              color: AppColors.gold500,
+                              color: AppColors.steel,
                             ),
                             const SizedBox(height: 8),
                             Row(
@@ -427,7 +432,7 @@ class _ProjectMatrixSheetState extends ConsumerState<_ProjectMatrixSheet> {
                                     '${u.unitNo} · F${u.floor}',
                                     style: context.gType.caption.copyWith(
                                       color: fg,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                   Text(

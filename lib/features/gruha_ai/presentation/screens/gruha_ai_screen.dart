@@ -183,43 +183,14 @@ class _GruhaAiScreenState extends ConsumerState<GruhaAiScreen> {
                   },
                 ),
                 const SizedBox(width: 10),
-                Container(
-                  width: 38,
-                  height: 38,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppColors.navy950, AppColors.navy800],
-                    ),
-                    borderRadius: GruhaRadius.lgAll,
-                    border: Border.all(
-                      color: AppColors.gold500.withValues(alpha: 0.6),
-                    ),
-                  ),
-                  child: const GruhaIcon(
-                    GruhaIcons.sparkles,
-                    size: 18,
-                    color: AppColors.gold400,
-                  ),
-                ),
-                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Text('Gruha AI', style: context.gType.h2),
-                          const SizedBox(width: 6),
-                          const GruhaBadge(
-                            label: 'ASSISTANT',
-                            tone: GruhaBadgeTone.gold,
-                          ),
-                        ],
-                      ),
+                      Text('Gruha AI', style: context.gType.h2),
                       Text(
-                        'Search homes, compare areas & legal help',
-                        style: context.gType.caption,
+                        'Ask about homes, areas and paperwork',
+                        style: context.gType.subtext,
                       ),
                     ],
                   ),
@@ -253,9 +224,9 @@ class _GruhaAiScreenState extends ConsumerState<GruhaAiScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const GruhaSpinner(
+                            GruhaSpinner(
                               size: 14,
-                              color: AppColors.gold500,
+                              color: context.gruha.primary,
                               strokeWidth: 2,
                             ),
                             const SizedBox(width: 8),
@@ -276,7 +247,6 @@ class _GruhaAiScreenState extends ConsumerState<GruhaAiScreen> {
                         .map(
                           (q) => GruhaChip(
                             label: q,
-                            icon: GruhaIcons.sparkles,
                             onTap: _thinking ? null : () => _send(q),
                           ),
                         )
@@ -314,10 +284,10 @@ class _GruhaAiScreenState extends ConsumerState<GruhaAiScreen> {
                   circle: true,
                   size: 44,
                   iconSize: 18,
-                  backgroundColor: _thinking ? g.subtle : AppColors.gold500,
-                  color: _thinking ? g.muted : AppColors.navy950,
+                  backgroundColor: _thinking ? g.subtle : g.primary,
+                  color: _thinking ? g.muted : g.onPrimary,
                   border: Border.all(
-                    color: _thinking ? g.border : AppColors.gold500,
+                    color: _thinking ? g.border : g.primary,
                   ),
                   onPressed: _thinking ? null : () => _send(_inputCtrl.text),
                   semanticLabel: 'Send message',
@@ -346,7 +316,7 @@ class _MessageBubble extends ConsumerWidget {
           margin: const EdgeInsets.only(bottom: 10, left: 48),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: g.isDark ? AppColors.gold500 : AppColors.navy950,
+            color: g.isDark ? AppColors.steel : AppColors.navy950,
             borderRadius: const BorderRadius.only(
               topLeft: Radius.circular(GruhaRadius.xl),
               topRight: Radius.circular(GruhaRadius.xl),
@@ -506,7 +476,7 @@ class _AiPropTile extends ConsumerWidget {
                             card.priceFormatted ??
                                 CurrencyFormatter.formatCompact(card.price),
                             style: context.gType.h3.copyWith(
-                              color: g.isDark ? AppColors.gold400 : AppColors.navy950,
+                              color: g.isDark ? const Color(0xFFFFFFFF) : AppColors.navy950,
                             ),
                           ),
                         ),
@@ -569,7 +539,7 @@ class _AiPropTile extends ConsumerWidget {
                 icon: GruhaIcons.scale,
                 size: 34,
                 iconSize: 15,
-                color: comparing ? AppColors.gold600 : g.heading,
+                color: comparing ? AppColors.steel : g.heading,
                 onPressed: () => ref.read(compareSetProvider.notifier).toggle(card.id),
               ),
             ],

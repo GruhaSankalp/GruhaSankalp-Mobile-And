@@ -191,7 +191,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ),
                 const SizedBox(height: 10),
                 SizedBox(
-                  height: 32,
+                  height: 40,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: _categories.length,
@@ -268,7 +268,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                         ? const GruhaIcon(
                                             GruhaIcons.checkCircle,
                                             size: 17,
-                                            color: AppColors.gold500,
+                                            color: AppColors.steel,
                                           )
                                         : null,
                                     onTap: () => Navigator.of(context).pop(s.$1),
@@ -291,7 +291,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         children: [
                           GruhaIcon(GruhaIcons.sort, size: 12.5, color: g.heading),
                           const SizedBox(width: 4),
-                          Text('Sort', style: context.gType.caption.copyWith(fontWeight: FontWeight.w700, color: g.heading)),
+                          Text('Sort', style: context.gType.caption.copyWith(fontWeight: FontWeight.w600, color: g.heading)),
                         ],
                       ),
                     ),
@@ -339,7 +339,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             Text('Recent Searches', style: context.gType.label),
                             GestureDetector(
                               onTap: () => ref.read(recentSearchesProvider.notifier).clear(),
-                              child: Text('Clear', style: context.gType.caption.copyWith(color: AppColors.gold600)),
+                              child: Text('Clear', style: context.gType.caption.copyWith(color: AppColors.steel)),
                             ),
                           ],
                         ),
@@ -417,7 +417,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       ],
                       Text(
                         '${page.total} ${page.total == 1 ? "property" : "properties"} found',
-                        style: context.gType.caption.copyWith(fontWeight: FontWeight.w700),
+                        style: context.gType.caption.copyWith(fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 10),
                       if (page.items.isEmpty)
@@ -528,6 +528,22 @@ class _SearchMapView extends StatelessWidget {
     return (lng + 180.0) / 360.0 * n * _tileSize;
   }
 
+  List<List<PropertyEntity>> _groupPins(List<PropertyEntity> items) {
+    final groups = <List<PropertyEntity>>[];
+    for (final p in items) {
+      final x = _lngToWorldX(p.longitude), y = _latToWorldY(p.latitude);
+      final near = groups.where((g) =>
+          (x - _lngToWorldX(g.first.longitude)).abs() < 78 &&
+          (y - _latToWorldY(g.first.latitude)).abs() < 34);
+      if (near.isEmpty) {
+        groups.add([p]);
+      } else {
+        near.first.add(p);
+      }
+    }
+    return groups;
+  }
+
   @override
   Widget build(BuildContext context) {
     final g = context.gruha;
@@ -580,46 +596,21 @@ class _SearchMapView extends StatelessWidget {
                             ColoredBox(color: g.subtle),
                       ),
                     ),
-                for (final p in pinned)
+                for (final group in _groupPins(pinned))
                   Positioned(
-                    left: w / 2 + (_lngToWorldX(p.longitude) - cwx) - 36,
-                    top: h / 2 + (_latToWorldY(p.latitude) - cwy) - 16,
-                    child: GestureDetector(
+                    left: w / 2 + (_lngToWorldX(group.first.longitude) - cwx) - 36,
+                    top: h / 2 + (_latToWorldY(group.first.latitude) - cwy) - 16,
+                    child: _MapPin(
+                      label: group.length > 1
+                          ? '${group.length} homes'
+                          : CurrencyFormatter.formatCompact(group.first.effectivePrice),
+                      selected: group.any((p) => p.id == preview.id),
+                      // Tapping a group steps through the homes inside it.
                       onTap: () {
                         Haptics.selection();
-                        onSelect(p);
+                        final at = group.indexWhere((p) => p.id == preview.id);
+                        onSelect(group[(at + 1) % group.length]);
                       },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: p.id == preview.id
-                              ? AppColors.gold500
-                              : AppColors.navy950,
-                          borderRadius: GruhaRadius.pillAll,
-                          border: Border.all(
-                            color: p.id == preview.id
-                                ? AppColors.navy950
-                                : AppColors.gold500,
-                            width: 1.5,
-                          ),
-                          boxShadow: GruhaShadows.floating,
-                        ),
-                        child: Text(
-                          CurrencyFormatter.formatCompact(p.effectivePrice),
-                          style: TextStyle(
-                            fontFamily: GruhaType.fontFamily,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            color: p.id == preview.id
-                                ? AppColors.navy950
-                                : const Color(0xFFFFFFFF),
-                            decoration: TextDecoration.none,
-                          ),
-                        ),
-                      ),
                     ),
                   ),
               ],
@@ -678,6 +669,44 @@ class _SearchMapView extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _MapPin extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _MapPin({required this.label, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.navy900 : const Color(0xFFFFFFFF),
+            borderRadius: GruhaRadius.pillAll,
+            border: Border.all(color: AppColors.navy900),
+            boxShadow: GruhaShadows.cardLight,
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: GruhaType.fontFamily,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: selected ? const Color(0xFFFFFFFF) : AppColors.navy900,
+              decoration: TextDecoration.none,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

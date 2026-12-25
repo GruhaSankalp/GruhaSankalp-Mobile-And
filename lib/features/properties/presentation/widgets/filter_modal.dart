@@ -283,7 +283,7 @@ class _FilterModalState extends ConsumerState<FilterModal> {
                     Text('Budget Range', style: context.gType.label),
                     Text(
                       '${CurrencyFormatter.formatCompact(_minPrice)} – ${_maxPrice >= _budgetMax ? "Any" : CurrencyFormatter.formatCompact(_maxPrice)}',
-                      style: context.gType.caption.copyWith(fontWeight: FontWeight.w700),
+                      style: context.gType.caption.copyWith(fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
@@ -378,21 +378,6 @@ class _FilterModalState extends ConsumerState<FilterModal> {
                       .toList(),
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Min Trust Score', style: context.gType.label),
-                    Text('${_minScore.round()}%', style: context.gType.caption),
-                  ],
-                ),
-                GruhaSlider(
-                  value: _minScore,
-                  min: 0,
-                  max: 100,
-                  divisions: 10,
-                  onChanged: (v) => setState(() => _minScore = v),
-                ),
-                const GruhaDivider(spacing: 8),
                 GruhaSwitchRow(
                   title: 'Verified Properties Only',
                   subtitle: 'Show listings cleared through verification',

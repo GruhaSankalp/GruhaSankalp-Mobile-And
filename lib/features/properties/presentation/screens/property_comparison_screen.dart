@@ -49,13 +49,6 @@ class PropertyComparisonScreen extends ConsumerWidget {
                   return _EmptyWithSuggestions(savedAsync: savedAsync);
                 }
 
-                // Best-value index strictly when unique highest aiMatch > 0
-                final maxMatch = props.map((p) => p.aiMatch).reduce((a, b) => a > b ? a : b);
-                final bestCount = props.where((p) => p.aiMatch == maxMatch && maxMatch > 0).length;
-                final bestId = bestCount == 1
-                    ? props.firstWhere((p) => p.aiMatch == maxMatch).id
-                    : null;
-
                 final suggestions = (savedAsync.valueOrNull ?? const <PropertyEntity>[])
                     .where((p) => !compareIds.contains(p.id))
                     .take(3)
@@ -80,9 +73,7 @@ class PropertyComparisonScreen extends ConsumerWidget {
                                     margin: const EdgeInsets.only(right: 10),
                                     child: GruhaCard(
                                       padding: const EdgeInsets.all(8),
-                                      border: p.id == bestId
-                                          ? Border.all(color: AppColors.gold500, width: 1.5)
-                                          : Border.all(color: g.border),
+                                      border: Border.all(color: g.border),
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
@@ -116,16 +107,6 @@ class PropertyComparisonScreen extends ConsumerWidget {
                                                       .remove(p.id),
                                                 ),
                                               ),
-                                              if (p.id == bestId)
-                                                const Positioned(
-                                                  left: 4,
-                                                  bottom: 4,
-                                                  child: GruhaBadge(
-                                                    label: 'BEST VALUE',
-                                                    tone: GruhaBadgeTone.gold,
-                                                    solid: true,
-                                                  ),
-                                                ),
                                             ],
                                           ),
                                           const SizedBox(height: 6),
@@ -138,7 +119,7 @@ class PropertyComparisonScreen extends ConsumerWidget {
                                           Text(
                                             CurrencyFormatter.formatCompact(p.effectivePrice),
                                             style: context.gType.bodyStrong.copyWith(
-                                              color: AppColors.gold600,
+                                              color: AppColors.steel,
                                             ),
                                           ),
                                         ],
@@ -150,7 +131,7 @@ class PropertyComparisonScreen extends ConsumerWidget {
                             const SizedBox(height: 14),
                             _MatrixRow('Price', props.map((p) => CurrencyFormatter.formatCompact(p.effectivePrice)).toList()),
                             _MatrixRow('Rate / sq.ft', props.map((p) => p.pricePerSqFt > 0 ? CurrencyFormatter.formatRatePerSqFt(p.pricePerSqFt) : '—').toList()),
-                            _MatrixRow('AI / Trust', props.map((p) => p.aiMatch > 0 ? '${p.aiMatch}%' : (p.verified ? 'Verified' : 'Pending')).toList()),
+                            _MatrixRow('Verified', props.map((p) => p.verified ? 'Yes' : 'Pending').toList()),
                             _MatrixRow('Location', props.map((p) => '${p.locality}, ${p.city}').toList()),
                             _MatrixRow('Super Area', props.map((p) => p.superBuiltUpArea > 0 ? '${p.superBuiltUpArea.round()} sq.ft' : '—').toList()),
                             _MatrixRow('Carpet Area', props.map((p) => p.carpetArea > 0 ? '${p.carpetArea.round()} sq.ft' : '—').toList()),
@@ -228,7 +209,7 @@ class _MatrixRow extends StatelessWidget {
             width: 112,
             child: Text(
               label,
-              style: context.gType.caption.copyWith(fontWeight: FontWeight.w700),
+              style: context.gType.caption.copyWith(fontWeight: FontWeight.w600),
             ),
           ),
           for (final v in values)

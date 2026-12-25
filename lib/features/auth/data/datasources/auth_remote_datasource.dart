@@ -49,6 +49,10 @@ abstract class AuthRemoteDataSource {
   Future<AuthResult> updateRole(int roleId);
 
   Future<void> logout({String? refreshToken});
+
+  Future<void> resetPassword(String verificationToken, String newPassword);
+
+  Future<void> deleteAccount();
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -189,6 +193,24 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     } catch (_) {
       // Logout is best-effort — the client still clears tokens locally.
     }
+  }
+
+  @override
+  Future<void> resetPassword(String verificationToken, String newPassword) async {
+    final res = await _client.post<Map<String, dynamic>>(
+      '$_base/password/reset',
+      data: {
+        'verificationToken': verificationToken,
+        'newPassword': newPassword,
+      },
+    );
+    _unwrap(res);
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    final res = await _client.delete<Map<String, dynamic>>('$_base/me');
+    _unwrap(res);
   }
 
   /// Unwraps the backend's { success, message, data } envelope and throws

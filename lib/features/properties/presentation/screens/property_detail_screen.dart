@@ -7,10 +7,12 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/exceptions/app_exceptions.dart';
 import '../../../../core/ui/gruha_ui.dart';
+import '../../../../shared/widgets/report_listing_sheet.dart';
+import 'photo_viewer_screen.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../shared/extensions/context_extensions.dart';
-import '../../../../shared/widgets/escrow_booking_modal.dart';
+import '../../../../core/platform/external_actions.dart';
 import '../../../../shared/widgets/schedule_visit_modal.dart';
 import '../../../../shared/widgets/send_enquiry_modal.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -189,7 +191,6 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
         decoration: BoxDecoration(
           color: g.surface,
           border: Border(top: BorderSide(color: g.border)),
-          boxShadow: GruhaShadows.floating,
         ),
         child: isOwner
             ? Row(
@@ -222,31 +223,29 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                         style: context.gType.h3,
                       ),
                       Text(
-                        p.purpose == 'Rent' ? 'per month' : 'all inclusive',
+                        p.purpose == 'Rent' ? 'per month' : 'asking price',
                         style: context.gType.caption,
                       ),
                     ],
                   ),
                   const SizedBox(width: 12),
-                  Expanded(
-                    child: GruhaButton(
-                      label: 'Site Visit',
-                      variant: GruhaButtonVariant.outline,
-                      size: GruhaButtonSize.sm,
-                      icon: GruhaIcons.calendar,
-                      onPressed: () => ScheduleVisitModal.show(
-                        context,
-                        propertyId: p.id,
-                        propertyTitle: p.title,
-                      ),
+                  const Spacer(),
+                  GruhaIconButton(
+                    icon: GruhaIcons.calendar,
+                    size: 48,
+                    iconSize: 20,
+                    semanticLabel: 'Book a site visit',
+                    onPressed: () => ScheduleVisitModal.show(
+                      context,
+                      propertyId: p.id,
+                      propertyTitle: p.title,
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Expanded(
+                  SizedBox(
+                    width: 148,
                     child: GruhaButton(
                       label: 'Enquire',
-                      variant: GruhaButtonVariant.gold,
-                      size: GruhaButtonSize.sm,
                       icon: GruhaIcons.messageSquare,
                       onPressed: () => SendEnquiryModal.show(
                         context,
@@ -265,30 +264,23 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
           Stack(
             children: [
               SizedBox(
-                height: 292,
+                height: 320,
                 width: double.infinity,
-                child: CachedNetworkImage(
-                  imageUrl: images[safeIdx],
-                  fit: BoxFit.cover,
-                  errorWidget: (_, __, ___) => ColoredBox(
-                    color: g.subtle,
-                    child: Center(
-                      child: GruhaIcon(GruhaIcons.home, size: 40, color: g.muted),
+                child: PageView.builder(
+                  itemCount: images.length,
+                  onPageChanged: (i) => setState(() => _activeImg = i),
+                  itemBuilder: (_, i) => GestureDetector(
+                    onTap: () => PhotoViewerScreen.open(context, images, i),
+                    child: CachedNetworkImage(
+                    imageUrl: images[i],
+                    fit: BoxFit.cover,
+                    errorWidget: (_, __, ___) => ColoredBox(
+                      color: g.subtle,
+                      child: Center(
+                        child: GruhaIcon(GruhaIcons.home,
+                            size: 40, color: g.muted),
+                      ),
                     ),
-                  ),
-                ),
-              ),
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        const Color(0x80071E36),
-                        const Color(0x00000000),
-                        const Color(0x99071E36),
-                      ],
                     ),
                   ),
                 ),
@@ -302,9 +294,9 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                     GruhaIconButton(
                       icon: GruhaIcons.arrowLeft,
                       circle: true,
-                      backgroundColor: const Color(0xA6071E36),
-                      color: const Color(0xFFFFFFFF),
-                      border: Border.all(color: const Color(0x40FFFFFF)),
+                      backgroundColor: const Color(0xFFFFFFFF),
+                      color: const Color(0xFF101828),
+                      border: Border.all(color: const Color(0x00000000)),
                       onPressed: () {
                         if (context.canPop()) {
                           context.pop();
@@ -317,26 +309,22 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                     GruhaIconButton(
                       icon: GruhaIcons.share,
                       circle: true,
-                      backgroundColor: const Color(0xA6071E36),
-                      color: const Color(0xFFFFFFFF),
-                      border: Border.all(color: const Color(0x40FFFFFF)),
+                      backgroundColor: const Color(0xFFFFFFFF),
+                      color: const Color(0xFF101828),
+                      border: Border.all(color: const Color(0x00000000)),
                       onPressed: () {
-                        Clipboard.setData(
-                          ClipboardData(
-                            text: 'https://gruhasankalp.com/property/${p.id}',
-                          ),
+                        ExternalActions.share(
+                          '${p.title} in ${p.locality}, ${p.city}\nhttps://gruhasankalp.peketinaveen87.workers.dev/property/${p.id}',
                         );
-                        context.showToast('Property link copied!', isSuccess: true);
                       },
                     ),
                     const SizedBox(width: 8),
                     GruhaIconButton(
                       icon: saved ? GruhaIcons.heartFilled : GruhaIcons.heart,
                       circle: true,
-                      backgroundColor:
-                          saved ? AppColors.rose600 : const Color(0xA6071E36),
-                      color: const Color(0xFFFFFFFF),
-                      border: Border.all(color: const Color(0x40FFFFFF)),
+                      backgroundColor: const Color(0xFFFFFFFF),
+                      color: saved ? AppColors.navy900 : const Color(0xFF101828),
+                      border: Border.all(color: const Color(0x00000000)),
                       onPressed: () async {
                         final ok =
                             await ref.read(favoritesProvider.notifier).toggle(p.id);
@@ -351,7 +339,7 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
               Positioned(
                 left: 14,
                 right: 14,
-                bottom: 12,
+                bottom: 34,
                 child: Row(
                   children: [
                     if (p.verified) ...[
@@ -378,6 +366,7 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                       solid: true,
                     ),
                     const Spacer(),
+                    if (images.length > 1)
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
@@ -389,7 +378,7 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                         style: const TextStyle(
                           fontFamily: GruhaType.fontFamily,
                           fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: Color(0xFFFFFFFF),
                           decoration: TextDecoration.none,
                         ),
@@ -400,65 +389,31 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
               ),
             ],
           ),
-          if (images.length > 1)
-            SizedBox(
-              height: 66,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
-                itemCount: images.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (_, i) => GestureDetector(
-                  onTap: () => setState(() => _activeImg = i),
-                  child: Container(
-                    width: 68,
-                    decoration: BoxDecoration(
-                      borderRadius: GruhaRadius.mdAll,
-                      border: Border.all(
-                        color: i == safeIdx ? AppColors.gold500 : g.border,
-                        width: i == safeIdx ? 2 : 1,
-                      ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: CachedNetworkImage(
-                      imageUrl: images[i],
-                      fit: BoxFit.cover,
-                      errorWidget: (_, __, ___) => ColoredBox(color: g.subtle),
-                    ),
-                  ),
-                ),
-              ),
+          Transform.translate(
+            offset: const Offset(0, -22),
+            child: Container(
+            decoration: BoxDecoration(
+              color: g.canvas,
+              borderRadius: GruhaRadius.sheetTop,
             ),
-
-          Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // ── Owner Control Station ──────────────────────────────────
                 if (isOwner) ...[
                   GruhaCard(
-                    color: AppColors.navy950,
-                    border: Border.all(color: AppColors.gold500.withValues(alpha: 0.45)),
+                    color: g.subtle,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            const GruhaBadge(
-                              label: 'OWNER CONTROL',
-                              tone: GruhaBadgeTone.gold,
-                              solid: true,
-                            ),
+                            Text('Your listing', style: context.gType.title),
                             const Spacer(),
                             Text(
                               '${p.viewCount} views',
-                              style: const TextStyle(
-                                fontFamily: GruhaType.fontFamily,
-                                fontSize: 12,
-                                color: Color(0xFF94A8BE),
-                                decoration: TextDecoration.none,
-                              ),
+                              style: context.gType.subtext,
                             ),
                           ],
                         ),
@@ -486,7 +441,7 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                   children: [
                     Text(
                       CurrencyFormatter.formatFull(p.effectivePrice),
-                      style: context.gType.display.copyWith(fontSize: 25),
+                      style: context.gType.display.copyWith(fontSize: 26),
                     ),
                     if (p.purpose == 'Rent')
                       Text(' / month', style: context.gType.subtext),
@@ -516,6 +471,8 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                     Expanded(
                       child: Text(
                         p.fullAddress,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: context.gType.subtext,
                       ),
                     ),
@@ -543,7 +500,7 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                     Expanded(
                       child: GruhaButton(
                         label: 'Ask Gruha AI',
-                        variant: GruhaButtonVariant.gold,
+                        variant: GruhaButtonVariant.outline,
                         size: GruhaButtonSize.sm,
                         icon: GruhaIcons.sparkles,
                         onPressed: () {
@@ -571,85 +528,71 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
 
                 // ── Specs Highlight Grid ───────────────────────────────────
                 const SizedBox(height: 16),
-                GridView.count(
-                  crossAxisCount: 3,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
-                  childAspectRatio: 1.55,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    _HighlightTile(
-                      icon: GruhaIcons.bed,
-                      label: 'Layout',
-                      value: p.bhk > 0 ? '${p.bhk} BHK' : p.propertyType,
-                    ),
-                    _HighlightTile(
-                      icon: GruhaIcons.bath,
-                      label: 'Bathrooms',
-                      value: p.bathrooms != null ? '${p.bathrooms}' : '—',
-                    ),
-                    _HighlightTile(
-                      icon: GruhaIcons.maximize,
-                      label: 'Super Area',
-                      value: p.superBuiltUpArea > 0
-                          ? '${p.superBuiltUpArea.round()} sf'
-                          : '—',
-                    ),
-                    _HighlightTile(
-                      icon: GruhaIcons.car,
-                      label: 'Parking',
-                      value: p.parking != null ? '${p.parking} Car' : '—',
-                    ),
-                    _HighlightTile(
-                      icon: GruhaIcons.layers,
-                      label: 'Floor',
-                      value: p.formattedFloor,
-                    ),
-                    _HighlightTile(
-                      icon: GruhaIcons.compass,
-                      label: 'Facing',
-                      value: p.facing,
-                    ),
-                  ],
+                    _FactChip(GruhaIcons.bed, p.bhk > 0 ? '${p.bhk} BHK' : p.propertyType),
+                    _FactChip(GruhaIcons.bath, p.bathrooms != null ? '${p.bathrooms} bath' : '—'),
+                    _FactChip(GruhaIcons.maximize, p.superBuiltUpArea > 0
+                          ? '${p.superBuiltUpArea.round()} sq.ft'
+                          : '—'),
+                    _FactChip(GruhaIcons.car, p.parking != null ? '${p.parking} parking' : '—'),
+                    _FactChip(GruhaIcons.layers, p.formattedFloor),
+                    _FactChip(GruhaIcons.compass, p.facing.isEmpty ? '—' : '${p.facing} facing'),
+                  ].where((c) => c.value != '—').toList(),
                 ),
+                // ── Overview ───────────────────────────────────────────────
+                if (p.description.trim().isNotEmpty) ...[
+                  const SizedBox(height: 22),
+                  Text('Description', style: context.gType.h3),
+                  const SizedBox(height: 8),
+                  _ReadMore(p.description.trim()),
+                ],
 
                 // ── Escrow Advance Quick Action ────────────────────────────
                 if (!isOwner) ...[
                   const SizedBox(height: 14),
                   GruhaButton(
-                    label: 'Reserve with Safe-Escrow Token Advance',
-                    variant: GruhaButtonVariant.primary,
+                    label: 'Request to reserve',
+                    variant: GruhaButtonVariant.outline,
                     icon: GruhaIcons.lock,
-                    onPressed: () => EscrowBookingModal.show(
+                    onPressed: () => SendEnquiryModal.show(
                       context,
                       propertyId: p.id,
                       propertyTitle: p.title,
+                      initialMessage:
+                          'I would like to reserve "${p.title}". Please contact me about the next steps.',
                     ),
                   ),
                 ],
 
-                // ── AI Property Analysis Card ──────────────────────────────
-                const SizedBox(height: 16),
-                _GruhaAiInsightCard(property: p),
-
-                // ── Overview ───────────────────────────────────────────────
-                if (p.description.trim().isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  GruhaCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Property Overview', style: context.gType.h3),
-                        const SizedBox(height: 8),
-                        Text(
-                          p.description.trim(),
-                          style: context.gType.body.copyWith(fontSize: 13.5, height: 1.5),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                // ── Nearby ─────────────────────────────────────────────────
+                const SizedBox(height: 22),
+                Text('Explore nearby', style: context.gType.h3),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final place in const [
+                      'Schools', 'Hospitals', 'Metro station', 'Supermarket', 'Restaurants',
+                    ])
+                      GruhaChip(
+                        label: place,
+                        onTap: () async {
+                          final ok = await ExternalActions.openUrl(Uri.https(
+                                  'www.google.com', '/maps/search/', {
+                            'api': '1',
+                            'query': '$place near ${p.locality}, ${p.city}',
+                          }).toString());
+                          if (!ok && context.mounted) {
+                            context.showToast('No maps app found', isError: true);
+                          }
+                        },
+                      ),
+                  ],
+                ),
 
                 // ── Specifications (including Plot, Commercial & PG Phase 1!) ──
                 const SizedBox(height: 16),
@@ -739,7 +682,7 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                         children: [
                           Row(
                             children: [
-                              const GruhaIcon(GruhaIcons.utensils, size: 15, color: AppColors.gold600),
+                              const GruhaIcon(GruhaIcons.utensils, size: 15, color: AppColors.steel),
                               const SizedBox(width: 6),
                               Text('Weekly Meal Menu', style: context.gType.label),
                             ],
@@ -786,7 +729,7 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                                   ),
                                   Text(
                                     '${CurrencyFormatter.formatFull(v.monthlyRent)}/mo',
-                                    style: context.gType.bodyStrong.copyWith(color: AppColors.gold600),
+                                    style: context.gType.bodyStrong.copyWith(color: AppColors.steel),
                                   ),
                                 ],
                               ),
@@ -899,7 +842,7 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                             color: g.accentSoft,
                             borderRadius: GruhaRadius.mdAll,
                           ),
-                          child: const GruhaIcon(GruhaIcons.calculator, size: 18, color: AppColors.gold600),
+                          child: const GruhaIcon(GruhaIcons.calculator, size: 18, color: AppColors.steel),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -954,26 +897,65 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                       const SizedBox(height: 12),
                       if (_contact != null &&
                           (_contact!.phone.isNotEmpty || _contact!.email.isNotEmpty)) ...[
-                        if (_contact!.phone.isNotEmpty)
+                        if (_contact!.phone.isNotEmpty) ...[
+                          Row(
+                            children: [
+                              Expanded(
+                                child: GruhaButton(
+                                  label: 'Call',
+                                  size: GruhaButtonSize.sm,
+                                  icon: GruhaIcons.phone,
+                                  onPressed: () async {
+                                    final ok = await ExternalActions.call(_contact!.phone);
+                                    if (!ok && context.mounted) {
+                                      context.showToast(_contact!.phone);
+                                    }
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: GruhaButton(
+                                  label: 'WhatsApp',
+                                  size: GruhaButtonSize.sm,
+                                  variant: GruhaButtonVariant.outline,
+                                  icon: GruhaIcons.messageSquare,
+                                  onPressed: () async {
+                                    final ok = await ExternalActions.whatsApp(
+                                      _contact!.phone,
+                                      'Hi, I am interested in "${p.title}" on GruhaSankalp.',
+                                    );
+                                    if (!ok && context.mounted) {
+                                      context.showToast('WhatsApp is not available', isError: true);
+                                    }
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
                           GruhaListRow(
                             padding: const EdgeInsets.symmetric(vertical: 6),
-                            leading: const GruhaIcon(GruhaIcons.phone, size: 16, color: AppColors.gold600),
+                            leading: const GruhaIcon(GruhaIcons.phone, size: 16),
                             title: _contact!.phone,
-                            subtitle: 'Tap to copy phone number',
+                            subtitle: 'Tap to copy',
                             onTap: () {
                               Clipboard.setData(ClipboardData(text: _contact!.phone));
                               context.showToast('Phone copied', isSuccess: true);
                             },
                           ),
+                        ],
                         if (_contact!.email.isNotEmpty)
                           GruhaListRow(
                             padding: const EdgeInsets.symmetric(vertical: 6),
-                            leading: const GruhaIcon(GruhaIcons.mail, size: 16, color: AppColors.gold600),
+                            leading: const GruhaIcon(GruhaIcons.mail, size: 16),
                             title: _contact!.email,
-                            subtitle: 'Tap to copy email',
-                            onTap: () {
-                              Clipboard.setData(ClipboardData(text: _contact!.email));
-                              context.showToast('Email copied', isSuccess: true);
+                            subtitle: 'Tap to email',
+                            onTap: () async {
+                              final ok = await ExternalActions.email(_contact!.email);
+                              if (!ok && context.mounted) {
+                                Clipboard.setData(ClipboardData(text: _contact!.email));
+                                context.showToast('Email copied', isSuccess: true);
+                              }
                             },
                           ),
                       ] else
@@ -1026,7 +1008,25 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                         ),
                   orElse: () => const SizedBox.shrink(),
                 ),
+                if (!isOwner) ...[
+                  const SizedBox(height: 8),
+                  Center(
+                    child: GruhaButton(
+                      label: 'Report this listing',
+                      variant: GruhaButtonVariant.ghost,
+                      size: GruhaButtonSize.sm,
+                      expand: false,
+                      onPressed: () => ReportListingSheet.show(
+                        context,
+                        propertyId: p.id,
+                        title: p.title,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
               ],
+            ),
             ),
           ),
         ],
@@ -1050,104 +1050,76 @@ class _StatusChip extends StatelessWidget {
     return GruhaChip(
       label: label,
       selected: active,
-      selectedColor: AppColors.gold500,
       selectedTextColor: AppColors.navy950,
       onTap: busy ? null : () => onTap(prop, statusId, label),
     );
   }
 }
 
-class _HighlightTile extends StatelessWidget {
+class _FactChip extends StatelessWidget {
   final GruhaIcons icon;
-  final String label;
   final String value;
-  const _HighlightTile({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
+  const _FactChip(this.icon, this.value);
 
   @override
   Widget build(BuildContext context) {
-    return GruhaCard(
-      padding: const EdgeInsets.all(8),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+    final g = context.gruha;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: g.subtle,
+        borderRadius: GruhaRadius.mdAll,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          GruhaIcon(icon, size: 15, color: AppColors.gold600),
-          const SizedBox(height: 3),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.gType.bodyStrong.copyWith(fontSize: 12),
+          GruhaIcon(icon, size: 16, color: g.muted),
+          const SizedBox(width: 7),
+          Flexible(
+            child: Text(value,
+                style: context.gType.label.copyWith(fontSize: 12.5)),
           ),
-          Text(label, style: context.gType.caption.copyWith(fontSize: 10)),
         ],
       ),
     );
   }
 }
 
-class _GruhaAiInsightCard extends StatelessWidget {
-  final PropertyEntity property;
-  const _GruhaAiInsightCard({required this.property});
+/// Three lines of text with a "Read more" toggle.
+class _ReadMore extends StatefulWidget {
+  final String text;
+  const _ReadMore(this.text);
+
+  @override
+  State<_ReadMore> createState() => _ReadMoreState();
+}
+
+class _ReadMoreState extends State<_ReadMore> {
+  bool _open = false;
 
   @override
   Widget build(BuildContext context) {
     final g = context.gruha;
-    final score = property.aiMatch > 0
-        ? property.aiMatch
-        : (84 +
-                (property.verified ? 6 : 0) +
-                (property.amenities.length >= 5 ? 4 : 0) +
-                (property.isDeal ? 4 : 0))
-            .clamp(0, 98);
-    final reasons = <String>[
-      if (property.verified) 'Verified through GruhaSankalp clearinghouse review.',
-      if (property.isDeal) 'Listed below standard asking price as an active deal.',
-      if (property.amenities.length >= 5)
-        'Includes ${property.amenities.length} amenities for strong livability.',
-      if (property.reraNumber.isNotEmpty)
-        'RERA ID ${property.reraNumber} attached for buyer confidence.',
-    ];
-
-    return GruhaCard(
-      color: g.accentSoft,
-      border: Border.all(color: g.accentBorder),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const GruhaIcon(GruhaIcons.sparkles, size: 16, color: AppColors.gold600),
-              const SizedBox(width: 6),
-              Expanded(child: Text('Gruha AI Match Insight', style: context.gType.h3)),
-              GruhaBadge(label: '$score% Match', tone: GruhaBadgeTone.gold, solid: true),
-            ],
-          ),
-          const SizedBox(height: 8),
-          for (final r in reasons.isEmpty
-              ? ['Standard verified marketplace listing — ask Gruha AI for a deeper comparison.']
-              : reasons)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 2),
-                    child: GruhaIcon(GruhaIcons.checkCircle, size: 13, color: AppColors.gold600),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(r, style: context.gType.subtext.copyWith(color: g.body, fontSize: 12)),
-                  ),
-                ],
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          widget.text,
+          maxLines: _open ? null : 3,
+          overflow: _open ? null : TextOverflow.ellipsis,
+          style: context.gType.body.copyWith(color: g.muted, height: 1.55),
+        ),
+        if (widget.text.length > 140)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() => _open = !_open),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(_open ? 'Show less' : 'Read more',
+                  style: context.gType.label.copyWith(color: g.heading)),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
@@ -1216,7 +1188,7 @@ class _TrustRow extends StatelessWidget {
             value,
             style: context.gType.caption.copyWith(
               color: ok ? g.emerald : g.amber,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -1327,8 +1299,8 @@ class _EmiCalculatorSheetState extends ConsumerState<_EmiCalculatorSheet> {
                   style: const TextStyle(
                     fontFamily: GruhaType.fontFamily,
                     fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.gold400,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFFFFFFF),
                     decoration: TextDecoration.none,
                   ),
                 ),
@@ -1443,7 +1415,7 @@ class _EmiPill extends StatelessWidget {
           style: const TextStyle(
             fontFamily: GruhaType.fontFamily,
             fontSize: 12,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: Color(0xFFFFFFFF),
             decoration: TextDecoration.none,
           ),

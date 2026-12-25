@@ -172,7 +172,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   child: Text(
                     'Sign In',
                     style: context.gType.bodyStrong.copyWith(
-                      color: g.isDark ? AppColors.gold400 : AppColors.navy900,
+                      color: g.isDark ? const Color(0xFFFFFFFF) : AppColors.navy900,
                     ),
                   ),
                 ),
@@ -329,7 +329,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               child: Text(
                 _resendSec > 0 ? 'Resend in ${_resendSec}s' : 'Resend OTP',
                 style: context.gType.label.copyWith(
-                  color: _resendSec > 0 ? context.gruha.muted : AppColors.gold600,
+                  color: _resendSec > 0 ? context.gruha.muted : AppColors.steel,
                 ),
               ),
             ),

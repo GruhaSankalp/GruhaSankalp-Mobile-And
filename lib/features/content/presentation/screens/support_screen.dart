@@ -139,10 +139,12 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
   @override
   Widget build(BuildContext context) {
     final g = context.gruha;
+    final contact =
+        ref.watch(siteContactProvider).valueOrNull ?? const SiteContact();
     return GruhaScaffold(
-      topBar: const GruhaTopBar(
+      topBar: GruhaTopBar(
         title: 'Help, Support & Legal',
-        subtitle: '+91 98174 36891 · support@gruhasankalp.com',
+        subtitle: '${contact.phone} · ${contact.email}',
       ),
       body: Column(
         children: [
@@ -180,7 +182,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
           Text('Raise a Support Ticket', style: context.gType.h2),
           const SizedBox(height: 4),
           Text(
-            'Need help with a listing, escrow hold, or verification case?',
+            'Need help with a listing, payment, or verification case?',
             style: context.gType.subtext,
           ),
           const SizedBox(height: 14),
@@ -227,6 +229,8 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
   }
 
   Widget _buildCallbackForm() {
+    final contact =
+        ref.watch(siteContactProvider).valueOrNull ?? const SiteContact();
     return GruhaCard(
       elevated: true,
       child: Column(
@@ -271,10 +275,10 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
           GruhaListRow(
             padding: EdgeInsets.zero,
             leading: const GruhaIcon(GruhaIcons.phone, size: 17),
-            title: '+91 98174 36891',
+            title: contact.phone,
             subtitle: 'Tap to copy phone number',
             onTap: () {
-              Clipboard.setData(const ClipboardData(text: '+919817436891'));
+              Clipboard.setData(ClipboardData(text: contact.phone));
               context.showToast('Phone number copied', isSuccess: true);
             },
           ),
@@ -282,11 +286,11 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
           GruhaListRow(
             padding: EdgeInsets.zero,
             leading: const GruhaIcon(GruhaIcons.mail, size: 17),
-            title: 'support@gruhasankalp.com',
+            title: contact.email,
             subtitle: 'Tap to copy email',
             onTap: () {
               Clipboard.setData(
-                const ClipboardData(text: 'support@gruhasankalp.com'),
+                ClipboardData(text: contact.email),
               );
               context.showToast('Email copied', isSuccess: true);
             },
@@ -309,10 +313,6 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
       (
         'How many steps does posting a property take?',
         '5 guided steps: Category & Type, Location & Price (with map pin), Specifications & Amenities, Title & AI Description, and Photos & Publish.',
-      ),
-      (
-        'Escrow Safety & Refund Policy',
-        'Token advances held through GruhaSankalp remain in Held status until verification and document milestones are met. Advances are 100% refundable prior to signing a sale or lease agreement.',
       ),
       (
         'Privacy Policy',

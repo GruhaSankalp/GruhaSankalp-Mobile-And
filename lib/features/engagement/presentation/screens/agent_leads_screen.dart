@@ -131,7 +131,7 @@ class _AgentLeadsScreenState extends ConsumerState<AgentLeadsScreen> {
                       if (stageEntries.isNotEmpty) ...[
                         const SizedBox(height: 12),
                         SizedBox(
-                          height: 34,
+                          height: 40,
                           child: ListView(
                             scrollDirection: Axis.horizontal,
                             children: [
@@ -270,7 +270,7 @@ class _StatBox extends StatelessWidget {
         children: [
           Text(
             value,
-            style: context.gType.h1.copyWith(color: AppColors.gold600),
+            style: context.gType.h1.copyWith(color: AppColors.steel),
           ),
           Text(label, style: context.gType.caption),
         ],

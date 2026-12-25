@@ -2,7 +2,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/ui/gruha_ui.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/haptics.dart';
@@ -74,10 +73,10 @@ class _HomeFeedScreenState extends ConsumerState<HomeFeedScreen> {
                   return GruhaListRow(
                     title: c,
                     trailing: c == current
-                        ? const GruhaIcon(
+                        ? GruhaIcon(
                             GruhaIcons.checkCircle,
                             size: 18,
-                            color: AppColors.gold500,
+                            color: context.gruha.primary,
                           )
                         : null,
                     onTap: () => Navigator.of(context).pop(c),
@@ -168,35 +167,19 @@ class _HomeFeedScreenState extends ConsumerState<HomeFeedScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          width: 34,
-                          height: 34,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: g.accentSoft,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: g.accentBorder),
-                          ),
-                          child: const GruhaIcon(
-                            GruhaIcons.mapPin,
-                            size: 16,
-                            color: AppColors.gold600,
-                          ),
-                        ),
-                        const SizedBox(width: 9),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               'Location',
-                              style: context.gType.caption.copyWith(fontSize: 10),
+                              style: context.gType.subtext,
                             ),
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
                                   city,
-                                  style: context.gType.h3.copyWith(fontSize: 15),
+                                  style: context.gType.h2,
                                 ),
                                 const SizedBox(width: 3),
                                 GruhaIcon(
@@ -215,13 +198,8 @@ class _HomeFeedScreenState extends ConsumerState<HomeFeedScreen> {
                   GruhaIconButton(
                     icon: GruhaIcons.sparkles,
                     circle: true,
-                    size: 38,
-                    iconSize: 17,
-                    backgroundColor: AppColors.navy950,
-                    color: AppColors.gold400,
-                    border: Border.all(
-                      color: AppColors.gold500.withValues(alpha: 0.6),
-                    ),
+                    size: 40,
+                    iconSize: 18,
                     onPressed: () => context.push('/gruha-ai'),
                     semanticLabel: 'Ask Gruha AI',
                   ),
@@ -252,13 +230,11 @@ class _HomeFeedScreenState extends ConsumerState<HomeFeedScreen> {
                         Haptics.selection();
                         context.go('/search');
                       },
-                      color: g.surface,
-                      borderRadius: GruhaRadius.pillAll,
-                      border: Border.all(color: g.border),
-                      boxShadow: g.cardShadow,
+                      color: g.subtle,
+                      borderRadius: GruhaRadius.lgAll,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
-                        vertical: 12,
+                        vertical: 14,
                       ),
                       child: Row(
                         children: [
@@ -286,10 +262,8 @@ class _HomeFeedScreenState extends ConsumerState<HomeFeedScreen> {
                   const SizedBox(width: 10),
                   GruhaIconButton(
                     icon: GruhaIcons.sliders,
-                    circle: true,
-                    size: 44,
-                    iconSize: 18,
-                    backgroundColor: g.surface,
+                    size: 48,
+                    iconSize: 19,
                     badgeCount: filter.activeFilterCount,
                     semanticLabel: 'Filter properties',
                     onPressed: () => FilterModal.show(
@@ -307,7 +281,7 @@ class _HomeFeedScreenState extends ConsumerState<HomeFeedScreen> {
 
             // ── Minimal Category Strip ─────────────────────────────────────
             SizedBox(
-              height: 62,
+              height: 88,
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -410,7 +384,7 @@ class _HomeFeedScreenState extends ConsumerState<HomeFeedScreen> {
             if (corridors.isNotEmpty) ...[
               const SizedBox(height: 12),
               SizedBox(
-                height: 34,
+                height: 40,
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -510,7 +484,7 @@ class _CategoryTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final g = context.gruha;
     return Padding(
-      padding: const EdgeInsets.only(right: 20),
+      padding: const EdgeInsets.only(right: 10),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () {
@@ -521,15 +495,14 @@ class _CategoryTab extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 38,
-              height: 38,
+              width: 68,
+              height: 54,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: g.subtle,
-                shape: BoxShape.circle,
-                border: Border.all(color: g.border),
+                borderRadius: GruhaRadius.xlAll,
               ),
-              child: GruhaIcon(icon, size: 17, color: g.heading),
+              child: GruhaIcon(icon, size: 22, color: g.heading),
             ),
             const SizedBox(height: 6),
             Text(
@@ -568,7 +541,6 @@ class _CompactHighlightCard extends StatelessWidget {
       width: 214,
       child: GruhaCard(
         padding: EdgeInsets.zero,
-        elevated: true,
         clipBehavior: Clip.antiAlias,
         onTap: () => context.push('/properties/${property.id}'),
         child: Column(

@@ -1,3 +1,4 @@
+import '../../../../core/utils/text_cleaner.dart';
 import '../../../../core/config/env_config.dart';
 import '../../domain/entities/property_entity.dart';
 
@@ -168,12 +169,9 @@ class PropertyModel extends PropertyEntity {
     super.reviewHistory,
   });
 
-  static const _placeholder =
-      'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80';
-
   /// Normalizes backend image URLs (resolves `/uploads/...` against API host).
   static String normalizeImageUrl(String? raw) {
-    if (raw == null || raw.trim().isEmpty) return _placeholder;
+    if (raw == null || raw.trim().isEmpty) return '';
     final trimmed = raw.trim();
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
       return trimmed;
@@ -320,7 +318,7 @@ class PropertyModel extends PropertyEntity {
         json['coverImageUrl']?.toString();
     final cover = rawCover != null && rawCover.trim().isNotEmpty
         ? normalizeImageUrl(rawCover)
-        : (rawImages.isNotEmpty ? rawImages.first : _placeholder);
+        : (rawImages.isNotEmpty ? rawImages.first : '');
 
     final gallery = rawImages.isNotEmpty
         ? rawImages.where((url) => url != cover).toList()
@@ -400,8 +398,10 @@ class PropertyModel extends PropertyEntity {
 
     final locality = json['locality']?.toString() ?? '';
     final city = json['city']?.toString() ?? 'Hyderabad';
-    final address = json['address']?.toString() ??
-        (locality.isNotEmpty ? '$locality, $city' : city);
+    final rawAddress = TextCleaner.address(json['address']?.toString() ?? '');
+    final address = rawAddress.isNotEmpty
+        ? rawAddress
+        : (locality.isNotEmpty ? '$locality, $city' : city);
 
     return PropertyModel(
       id: json['id']?.toString() ?? '',
@@ -471,7 +471,7 @@ class PropertyModel extends PropertyEntity {
       ownerPhone: owner?['phone']?.toString(),
       ownerEmail: owner?['email']?.toString(),
       isDirectOwner: isDirectOwner,
-      description: json['description']?.toString() ?? '',
+      description: TextCleaner.plain(json['description']?.toString() ?? ''),
       thirtyYearEcStatus: _asInt(json['thirtyYearEcStatus']) ?? (verified ? 100 : 0),
       plotLength: _asNum(spec?['plotLength']),
       plotBreadth: _asNum(spec?['plotBreadth']),

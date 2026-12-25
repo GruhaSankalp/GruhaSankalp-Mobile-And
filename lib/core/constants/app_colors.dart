@@ -10,13 +10,16 @@ abstract class AppColors {
   static const Color navy700 = Color(0xFF1E5080);
   static const Color navy600 = Color(0xFF28659E);
 
+  /// Neutral blue-grey for small accents; readable in light and dark.
+  static const Color steel = Color(0xFF6B819F);
+
   // Gold — restrained accent
-  static const Color gold600 = Color(0xFFB88816);
-  static const Color gold500 = Color(0xFFD9A72C);
-  static const Color gold400 = Color(0xFFE5BE56);
-  static const Color gold200 = Color(0xFFF3DE9B);
-  static const Color gold100 = Color(0xFFF8ECC4);
-  static const Color gold50 = Color(0xFFFBF6E6);
+  static const Color gold600 = Color(0xFF86692C);
+  static const Color gold500 = Color(0xFFB59247);
+  static const Color gold400 = Color(0xFFC9AD6E);
+  static const Color gold200 = Color(0xFFE6D9B8);
+  static const Color gold100 = Color(0xFFF0E9D8);
+  static const Color gold50 = Color(0xFFF8F6F0);
 
   // Slate — neutrals
   static const Color slate50 = Color(0xFFF8FAFC);
@@ -37,10 +40,10 @@ abstract class AppColors {
   static const Color borderLight = Color(0xFFE6EBF2);
 
   // Canvas & Surfaces — Dark
-  static const Color canvasDark = Color(0xFF061526);
-  static const Color surfaceDark = Color(0xFF0B2138);
-  static const Color surfaceDarkElevated = Color(0xFF102A45);
-  static const Color borderDark = Color(0xFF1C3856);
+  static const Color canvasDark = Color(0xFF0E1116);
+  static const Color surfaceDark = Color(0xFF151920);
+  static const Color surfaceDarkElevated = Color(0xFF1B2029);
+  static const Color borderDark = Color(0xFF272E38);
 
   // Typography
   static const Color textDark = Color(0xFF101828);
@@ -61,7 +64,7 @@ abstract class AppColors {
   static const Color redBgDark = Color(0xFF35161A);
 
   // Rose — favorites
-  static const Color rose500 = Color(0xFFF43F5E);
-  static const Color rose600 = Color(0xFFE11D48);
-  static const Color roseBg = Color(0xFFFFF1F2);
+  static const Color rose500 = Color(0xFF1E5080);
+  static const Color rose600 = Color(0xFF143C64);
+  static const Color roseBg = Color(0xFFF1F5F9);
 }

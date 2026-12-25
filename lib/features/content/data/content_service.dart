@@ -362,6 +362,16 @@ class AgentLeadsData {
   });
 }
 
+class SiteContact {
+  const SiteContact({
+    this.phone = '+91 98174 36891',
+    this.email = 'support@gruhasankalp.com',
+  });
+
+  final String phone;
+  final String email;
+}
+
 class ContentService {
   final ApiClient _client;
   ContentService({required ApiClient client}) : _client = client;
@@ -435,6 +445,24 @@ class ContentService {
       return SubscriptionItem.fromJson(Map<String, dynamic>.from(raw));
     }
     return null;
+  }
+
+  /// Admin-editable contact details, with built-in values if the server
+  /// cannot be reached.
+  Future<SiteContact> getSiteContact() async {
+    final res = await _client.get('/v1/settings');
+    final data = _unwrap(res.data);
+    if (data is! Map) return const SiteContact();
+    String pick(String key, String fallback) {
+      final value = data[key]?.toString().trim() ?? '';
+      return value.isEmpty ? fallback : value;
+    }
+
+    const d = SiteContact();
+    return SiteContact(
+      phone: pick('supportPhone', d.phone),
+      email: pick('supportEmail', d.email),
+    );
   }
 
   // Blog
@@ -535,6 +563,10 @@ final contentServiceProvider = Provider<ContentService>((ref) {
 final projectsListProvider =
     FutureProvider.autoDispose.family<List<ProjectItem>, String>(
   (ref, city) => ref.watch(contentServiceProvider).listProjects(city: city),
+);
+
+final siteContactProvider = FutureProvider<SiteContact>(
+  (ref) => ref.watch(contentServiceProvider).getSiteContact(),
 );
 
 final blogListProvider =

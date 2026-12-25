@@ -17,11 +17,32 @@ void main() async {
   );
 }
 
-class GruhaSankalpApp extends ConsumerWidget {
+class GruhaSankalpApp extends ConsumerStatefulWidget {
   const GruhaSankalpApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<GruhaSankalpApp> createState() => _GruhaSankalpAppState();
+}
+
+class _GruhaSankalpAppState extends ConsumerState<GruhaSankalpApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangePlatformBrightness() => setState(() {});
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
     final prefs = ref.watch(appPrefsProvider);
     final isDark = switch (prefs.themeMode) {

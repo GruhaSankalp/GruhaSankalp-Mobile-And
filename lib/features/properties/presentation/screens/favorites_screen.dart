@@ -9,7 +9,7 @@ import '../../../../shared/widgets/main_scaffold_nav.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../engagement/data/engagement_service.dart';
 import '../providers/favorites_provider.dart';
-import '../widgets/property_card.dart';
+import '../widgets/property_row.dart';
 
 /// Saved Properties + Search Alerts screen matching web `/saved`.
 class FavoritesScreen extends ConsumerStatefulWidget {
@@ -148,7 +148,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                           padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
                           itemCount: items.length,
                           separatorBuilder: (_, __) => const SizedBox(height: 14),
-                          itemBuilder: (_, i) => PropertyCard(property: items[i]),
+                          itemBuilder: (_, i) => PropertyRow(property: items[i]),
                         ),
                       );
                     },
@@ -186,7 +186,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                                     return GruhaCard(
                                       child: Row(
                                         children: [
-                                          const GruhaIcon(GruhaIcons.bell, size: 17, color: AppColors.gold600),
+                                          const GruhaIcon(GruhaIcons.bell, size: 17, color: AppColors.steel),
                                           const SizedBox(width: 12),
                                           Expanded(
                                             child: Column(

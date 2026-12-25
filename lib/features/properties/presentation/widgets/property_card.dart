@@ -47,15 +47,17 @@ class PropertyCard extends ConsumerWidget {
     ];
 
     return GruhaCard(
-      elevated: true,
       padding: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
+      color: g.canvas,
+      border: Border.all(color: const Color(0x00000000), width: 0),
       onTap: onTap ?? () => context.push('/properties/${property.id}'),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Stack(
+          ClipRRect(
+            borderRadius: GruhaRadius.xlAll,
+            child: Stack(
             children: [
               AspectRatio(
                 aspectRatio: compact ? 16 / 9.5 : 16 / 10,
@@ -100,13 +102,9 @@ class PropertyCard extends ConsumerWidget {
                   circle: true,
                   size: 34,
                   iconSize: 16,
-                  backgroundColor:
-                      saved ? AppColors.rose600 : const Color(0x8C071E36),
-                  color: const Color(0xFFFFFFFF),
-                  border: Border.all(
-                    color:
-                        saved ? AppColors.rose600 : const Color(0x40FFFFFF),
-                  ),
+                  backgroundColor: const Color(0xFFFFFFFF),
+                  color: saved ? AppColors.navy900 : const Color(0xFF344054),
+                  border: Border.all(color: const Color(0x00000000)),
                   semanticLabel: saved ? 'Remove from saved' : 'Save property',
                   onPressed: () async {
                     final ok = await ref
@@ -122,9 +120,10 @@ class PropertyCard extends ConsumerWidget {
                 ),
               ),
             ],
+            ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
+            padding: const EdgeInsets.fromLTRB(2, 10, 2, 6),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -165,11 +164,9 @@ class PropertyCard extends ConsumerWidget {
                         iconSize: 14,
                         circle: true,
                         backgroundColor:
-                            comparing ? g.accentSoft : g.subtle,
-                        color: comparing ? AppColors.gold600 : g.muted,
-                        border: Border.all(
-                          color: comparing ? AppColors.gold500 : g.border,
-                        ),
+                            comparing ? context.gruha.primary : g.subtle,
+                        color: comparing ? context.gruha.onPrimary : g.muted,
+                        border: Border.all(color: const Color(0x00000000)),
                         semanticLabel: comparing
                             ? 'Remove from compare'
                             : 'Add to compare',
@@ -192,7 +189,7 @@ class PropertyCard extends ConsumerWidget {
                 const SizedBox(height: 3),
                 Text(
                   property.title,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: context.gType.title.copyWith(fontSize: 14),
                 ),

@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import '../../../../core/utils/text_cleaner.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -105,7 +107,6 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
   bool _generatingAi = false;
 
   // Step 5: Photos & Submit
-  final _photoInputC = TextEditingController();
   final List<String> _photoEntries = [];
   bool _publishing = false;
 
@@ -121,7 +122,7 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
       _localityC, _addressC, _priceC, _maintenanceC, _depositC, _areaC,
       _carpetC, _floorC, _totalFloorsC, _projectC, _reraC, _plotLenC,
       _plotBrdC, _roadWidthC, _cabinsC, _meetingC, _pgCurfewC, _pgWeeklyMenuC,
-      _customAmenityC, _titleC, _descC, _photoInputC,
+      _customAmenityC, _titleC, _descC,
     ]) {
       c.dispose();
     }
@@ -192,9 +193,9 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
         _titleC.text = '$bhkText$label for $_purpose in $loc';
       }
       if (res.text.trim().isNotEmpty) {
-        _descC.text = res.text.trim().length > 2000
+        _descC.text = TextCleaner.plain(res.text.trim().length > 2000
             ? res.text.trim().substring(0, 2000)
-            : res.text.trim();
+            : res.text.trim());
       }
       setState(() => _generatingAi = false);
       context.showToast('AI draft generated!', isSuccess: true);
@@ -208,17 +209,33 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
     }
   }
 
-  void _addPhotoEntry() {
-    final raw = _photoInputC.text.trim();
-    if (raw.isEmpty) return;
-    if (_photoEntries.length >= 8) {
+  Future<void> _pickPhotos({required bool camera}) async {
+    final room = 8 - _photoEntries.length;
+    if (room <= 0) {
       context.showToast('Maximum 8 photos allowed', isWarning: true);
       return;
     }
-    setState(() {
-      _photoEntries.add(raw);
-      _photoInputC.clear();
-    });
+    try {
+      final picker = ImagePicker();
+      final List<XFile> picked;
+      if (camera) {
+        final shot = await picker.pickImage(
+            source: ImageSource.camera, maxWidth: 2000, imageQuality: 82);
+        picked = [if (shot != null) shot];
+      } else {
+        picked = await picker.pickMultiImage(maxWidth: 2000, imageQuality: 82);
+      }
+      if (!mounted || picked.isEmpty) return;
+      setState(() => _photoEntries.addAll(picked.take(room).map((x) => x.path)));
+      if (picked.length > room) {
+        context.showToast('Only the first 8 photos were added', isWarning: true);
+      }
+    } catch (_) {
+      if (mounted) {
+        context.showToast('Could not open the ${camera ? "camera" : "gallery"}',
+            isError: true);
+      }
+    }
   }
 
   Future<void> _publish() async {
@@ -421,7 +438,7 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
             child: GruhaLinearProgress(
               value: (_step + 1) / 5,
               height: 5,
-              color: AppColors.gold500,
+              color: AppColors.steel,
             ),
           ),
           Expanded(
@@ -1059,36 +1076,73 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Photos & Preview', style: context.gType.h2),
+        const SizedBox(height: 4),
+        Text('Add up to 8 clear photos. The first one is the cover.',
+            style: context.gType.caption),
         const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
-              child: GruhaTextField(
-                controller: _photoInputC,
-                hint: 'Paste https:// image URL or local file path',
-                prefixIcon: GruhaIcons.image,
+              child: GruhaButton(
+                label: 'Gallery',
+                icon: GruhaIcons.image,
+                variant: GruhaButtonVariant.outline,
+                onPressed: () => _pickPhotos(camera: false),
               ),
             ),
             const SizedBox(width: 8),
-            GruhaButton(
-              label: 'Add',
-              size: GruhaButtonSize.sm,
-              expand: false,
-              onPressed: _addPhotoEntry,
+            Expanded(
+              child: GruhaButton(
+                label: 'Camera',
+                icon: GruhaIcons.camera,
+                variant: GruhaButtonVariant.outline,
+                onPressed: () => _pickPhotos(camera: true),
+              ),
             ),
           ],
         ),
         if (_photoEntries.isNotEmpty) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Wrap(
-            spacing: 6,
-            runSpacing: 6,
+            spacing: 8,
+            runSpacing: 8,
             children: _photoEntries
                 .map(
-                  (p) => GruhaChip(
-                    label: p.split(RegExp(r'[\\/]')).last,
-                    trailingIcon: GruhaIcons.close,
-                    onTap: () => setState(() => _photoEntries.remove(p)),
+                  (path) => Semantics(
+                    button: true,
+                    label: 'Remove photo',
+                    child: GestureDetector(
+                      onTap: () => setState(() => _photoEntries.remove(path)),
+                      child: Stack(
+                        children: [
+                          ClipRRect(
+                            borderRadius: GruhaRadius.mdAll,
+                            child: Image.file(
+                              File(path),
+                              width: 76,
+                              height: 76,
+                              fit: BoxFit.cover,
+                              cacheWidth: 228,
+                            ),
+                          ),
+                          Positioned(
+                            top: 4,
+                            right: 4,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: context.gruha.primary,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Padding(
+                                padding: EdgeInsets.all(3),
+                                child: GruhaIcon(GruhaIcons.close,
+                                    size: 11, color: context.gruha.onPrimary),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 )
                 .toList(),
@@ -1127,7 +1181,7 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
               const SizedBox(height: 10),
               Text(
                 'Submitted listings enter Gate 1 screening as Pending Verification.',
-                style: context.gType.caption.copyWith(color: AppColors.gold600),
+                style: context.gType.caption.copyWith(color: AppColors.steel),
               ),
             ],
           ),

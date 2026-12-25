@@ -7,9 +7,9 @@ import '../constants/app_colors.dart';
 abstract class GruhaRadius {
   static const double xs = 4;
   static const double sm = 6;
-  static const double md = 8;
-  static const double lg = 10;
-  static const double xl = 12;
+  static const double md = 10;
+  static const double lg = 12;
+  static const double xl = 14;
   static const double xxl = 16;
   static const double sheet = 22;
   static const double pill = 999;
@@ -36,28 +36,12 @@ abstract class GruhaSpacing {
 }
 
 abstract class GruhaShadows {
-  static const List<BoxShadow> cardLight = [
-    BoxShadow(
-      color: Color(0x0A071E36),
-      blurRadius: 12,
-      offset: Offset(0, 3),
-    ),
-  ];
+  static const List<BoxShadow> cardLight = [];
+  static const List<BoxShadow> cardDark = [];
 
-  static const List<BoxShadow> cardDark = [
-    BoxShadow(
-      color: Color(0x33000000),
-      blurRadius: 14,
-      offset: Offset(0, 4),
-    ),
-  ];
-
+  /// Only for things that really float (sheets, map card).
   static const List<BoxShadow> floating = [
-    BoxShadow(
-      color: Color(0x1F071E36),
-      blurRadius: 24,
-      offset: Offset(0, 8),
-    ),
+    BoxShadow(color: Color(0x14101828), blurRadius: 16, offset: Offset(0, 4)),
   ];
 }
 
@@ -133,36 +117,36 @@ class GruhaPalette {
 
   static const GruhaPalette light = GruhaPalette(
     isDark: false,
-    canvas: Color(0xFFF7F9FC),
+    canvas: Color(0xFFFFFFFF),
     surface: Color(0xFFFFFFFF),
     surfaceElevated: Color(0xFFFFFFFF),
-    subtle: Color(0xFFF1F5F9),
-    border: Color(0xFFE2E8F0),
-    borderStrong: Color(0xFFCBD5E1),
-    heading: Color(0xFF0B2948),
-    body: Color(0xFF17202A),
+    subtle: Color(0xFFF5F6F8),
+    border: Color(0xFFEAECF0),
+    borderStrong: Color(0xFFD0D5DD),
+    heading: Color(0xFF101828),
+    body: Color(0xFF344054),
     muted: Color(0xFF667085),
     primary: AppColors.navy900,
     onPrimary: Color(0xFFFFFFFF),
-    accent: AppColors.gold500,
-    onAccent: AppColors.navy950,
-    accentSoft: Color(0xFFFAF5E4),
-    accentBorder: Color(0xFFF1D98D),
+    accent: AppColors.navy900,
+    onAccent: Color(0xFFFFFFFF),
+    accentSoft: Color(0xFFF5F6F8),
+    accentBorder: Color(0xFFEAECF0),
     emerald: Color(0xFF059669),
     emeraldSoft: Color(0xFFECFDF5),
     amber: Color(0xFFD97706),
     amberSoft: Color(0xFFFFFBEB),
     danger: Color(0xFFDC2626),
     dangerSoft: Color(0xFFFEF2F2),
-    rose: Color(0xFFE11D48),
-    roseSoft: Color(0xFFFFF1F2),
+    rose: Color(0xFF143C64),
+    roseSoft: Color(0xFFF1F5F9),
     info: Color(0xFF1D4ED8),
     infoSoft: Color(0xFFEFF6FF),
     scrim: Color(0x88071E36),
     glass: Color(0xEBFFFFFF),
     glassBorder: Color(0xCCE2E8F0),
-    skeletonBase: Color(0xFFE8EDF3),
-    skeletonHighlight: Color(0xFFF6F8FB),
+    skeletonBase: Color(0xFFF2F4F7),
+    skeletonHighlight: Color(0xFFF9FAFB),
     inputBg: Color(0xFFFFFFFF),
   );
 
@@ -171,34 +155,34 @@ class GruhaPalette {
     canvas: AppColors.canvasDark,
     surface: AppColors.surfaceDark,
     surfaceElevated: AppColors.surfaceDarkElevated,
-    subtle: Color(0xFF0E2944),
+    subtle: Color(0xFF1A1F27),
     border: AppColors.borderDark,
-    borderStrong: Color(0xFF284D74),
-    heading: Color(0xFFF4F7FA),
-    body: Color(0xFFE2EAF2),
-    muted: Color(0xFF94A8BE),
-    primary: AppColors.gold500,
-    onPrimary: AppColors.navy950,
-    accent: AppColors.gold400,
-    onAccent: AppColors.navy950,
-    accentSoft: Color(0xFF2A2411),
-    accentBorder: Color(0xFF6A5318),
+    borderStrong: Color(0xFF3A4350),
+    heading: Color(0xFFF2F4F7),
+    body: Color(0xFFD0D5DD),
+    muted: Color(0xFF98A2B3),
+    primary: Color(0xFFE4E7EC),
+    onPrimary: Color(0xFF101828),
+    accent: Color(0xFFE4E7EC),
+    onAccent: Color(0xFF101828),
+    accentSoft: Color(0xFF1A1F27),
+    accentBorder: Color(0xFF272E38),
     emerald: Color(0xFF34D399),
-    emeraldSoft: Color(0xFF0B2F27),
+    emeraldSoft: Color(0xFF10261F),
     amber: Color(0xFFFBBF24),
-    amberSoft: Color(0xFF33270B),
+    amberSoft: Color(0xFF2A2210),
     danger: Color(0xFFF87171),
-    dangerSoft: Color(0xFF35161A),
-    rose: Color(0xFFFB7185),
-    roseSoft: Color(0xFF361420),
-    info: Color(0xFF60A5FA),
-    infoSoft: Color(0xFF102847),
-    scrim: Color(0xB8020A14),
-    glass: Color(0xE60B2138),
-    glassBorder: Color(0xCC1C3856),
-    skeletonBase: Color(0xFF102A45),
-    skeletonHighlight: Color(0xFF17385B),
-    inputBg: Color(0xFF091D31),
+    dangerSoft: Color(0xFF2C1618),
+    rose: Color(0xFFD0D5DD),
+    roseSoft: Color(0xFF1A1F27),
+    info: Color(0xFF84ADFF),
+    infoSoft: Color(0xFF14203A),
+    scrim: Color(0xB8000000),
+    glass: Color(0xE6151920),
+    glassBorder: Color(0xCC272E38),
+    skeletonBase: Color(0xFF1A1F27),
+    skeletonHighlight: Color(0xFF232A34),
+    inputBg: Color(0xFF151920),
   );
 
   List<BoxShadow> get cardShadow =>
@@ -216,7 +200,7 @@ class GruhaPalette {
           statusBarColor: Color(0x00000000),
           statusBarIconBrightness: Brightness.dark,
           statusBarBrightness: Brightness.light,
-          systemNavigationBarColor: Color(0xFFF7F9FC),
+          systemNavigationBarColor: Color(0xFFFFFFFF),
           systemNavigationBarIconBrightness: Brightness.dark,
         );
 }
@@ -250,7 +234,7 @@ class GruhaType {
 
   TextStyle get display => _base(
         size: 28,
-        weight: FontWeight.w800,
+        weight: FontWeight.w700,
         color: _p.heading,
         letterSpacing: -0.6,
         height: 1.15,
@@ -258,7 +242,7 @@ class GruhaType {
 
   TextStyle get h1 => _base(
         size: 22,
-        weight: FontWeight.w700,
+        weight: FontWeight.w600,
         color: _p.heading,
         letterSpacing: -0.4,
         height: 1.22,
@@ -266,7 +250,7 @@ class GruhaType {
 
   TextStyle get h2 => _base(
         size: 18,
-        weight: FontWeight.w700,
+        weight: FontWeight.w600,
         color: _p.heading,
         letterSpacing: -0.3,
         height: 1.25,
@@ -274,7 +258,7 @@ class GruhaType {
 
   TextStyle get h3 => _base(
         size: 15,
-        weight: FontWeight.w700,
+        weight: FontWeight.w600,
         color: _p.heading,
         letterSpacing: -0.15,
         height: 1.3,

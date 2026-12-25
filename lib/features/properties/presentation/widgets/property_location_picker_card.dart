@@ -207,7 +207,7 @@ class _PropertyLocationPickerCardState
                     leading: const GruhaIcon(
                       GruhaIcons.mapPin,
                       size: 16,
-                      color: AppColors.gold600,
+                      color: AppColors.steel,
                     ),
                     title: _results[i].displayName,
                     subtitle: [
@@ -268,13 +268,13 @@ class _PropertyLocationPickerCardState
                           decoration: BoxDecoration(
                             color: AppColors.navy950,
                             shape: BoxShape.circle,
-                            border: Border.all(color: AppColors.gold500, width: 2.5),
+                            border: Border.all(color: AppColors.steel, width: 2.5),
                             boxShadow: GruhaShadows.floating,
                           ),
                           child: const GruhaIcon(
                             GruhaIcons.mapPin,
                             size: 16,
-                            color: AppColors.gold400,
+                            color: Color(0xFFFFFFFF),
                           ),
                         ),
                       ),
@@ -318,7 +318,7 @@ class _PropertyLocationPickerCardState
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                GruhaSpinner(size: 11, color: AppColors.gold400, strokeWidth: 2),
+                                GruhaSpinner(size: 11, color: Color(0xFFFFFFFF), strokeWidth: 2),
                                 SizedBox(width: 6),
                                 Text(
                                   'Resolving address…',

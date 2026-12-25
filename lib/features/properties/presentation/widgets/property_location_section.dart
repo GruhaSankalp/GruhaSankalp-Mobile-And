@@ -1,3 +1,4 @@
+import '../../../../core/platform/external_actions.dart';
 import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
@@ -113,7 +114,7 @@ class PropertyLocationSection extends StatelessWidget {
                               color: AppColors.navy950,
                               borderRadius: GruhaRadius.pillAll,
                               border: Border.all(
-                                color: AppColors.gold500,
+                                color: AppColors.steel,
                                 width: 1.8,
                               ),
                               boxShadow: GruhaShadows.floating,
@@ -124,7 +125,7 @@ class PropertyLocationSection extends StatelessWidget {
                                 GruhaIcon(
                                   GruhaIcons.mapPin,
                                   size: 13,
-                                  color: AppColors.gold400,
+                                  color: Color(0xFFFFFFFF),
                                 ),
                                 SizedBox(width: 4),
                                 Text(
@@ -132,7 +133,7 @@ class PropertyLocationSection extends StatelessWidget {
                                   style: TextStyle(
                                     fontFamily: GruhaType.fontFamily,
                                     fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w600,
                                     color: Color(0xFFFFFFFF),
                                     decoration: TextDecoration.none,
                                   ),
@@ -203,12 +204,15 @@ class PropertyLocationSection extends StatelessWidget {
               if (hasPin) const SizedBox(width: 8),
               Expanded(
                 child: GruhaButton(
-                  label: 'Directions Link',
+                  label: 'Get directions',
                   size: GruhaButtonSize.sm,
                   icon: GruhaIcons.navigation,
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: mapsUrl));
-                    context.showToast('Google Maps link copied', isSuccess: true);
+                  onPressed: () async {
+                    final ok = await ExternalActions.openUrl(mapsUrl);
+                    if (!ok && context.mounted) {
+                      Clipboard.setData(ClipboardData(text: mapsUrl));
+                      context.showToast('Map link copied', isSuccess: true);
+                    }
                   },
                 ),
               ),

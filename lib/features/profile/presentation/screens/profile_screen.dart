@@ -154,8 +154,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       GruhaAvatar(
                         text: user.fullName ?? user.email ?? 'U',
                         size: 50,
-                        backgroundColor: AppColors.navy950,
-                        foregroundColor: AppColors.gold400,
+                        backgroundColor: g.subtle,
+                        foregroundColor: g.heading,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -164,7 +164,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           children: [
                             Text(
                               user.fullName ?? 'Member',
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: context.gType.h3,
                             ),
@@ -257,10 +257,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               child: Column(
                 children: [
                   GruhaListRow(
-                    leading: const GruhaIcon(
+                    leading: GruhaIcon(
                       GruhaIcons.calendar,
                       size: 17,
-                      color: AppColors.gold600,
+                      color: g.muted,
                     ),
                     title: 'Scheduled Visits',
                     showChevron: true,
@@ -268,10 +268,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                   const GruhaDivider(),
                   GruhaListRow(
-                    leading: const GruhaIcon(
+                    leading: GruhaIcon(
                       GruhaIcons.clock,
                       size: 17,
-                      color: AppColors.gold600,
+                      color: g.muted,
                     ),
                     title: 'Recently Viewed',
                     showChevron: true,
@@ -280,10 +280,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   if (user.isLister) ...[
                     const GruhaDivider(),
                     GruhaListRow(
-                      leading: const GruhaIcon(
+                      leading: GruhaIcon(
                         GruhaIcons.messageSquare,
                         size: 17,
-                        color: AppColors.gold600,
+                        color: g.muted,
                       ),
                       title: 'Enquiries',
                       showChevron: true,
@@ -293,10 +293,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   if (user.isSellerHubRole) ...[
                     const GruhaDivider(),
                     GruhaListRow(
-                      leading: const GruhaIcon(
+                      leading: GruhaIcon(
                         GruhaIcons.building,
                         size: 17,
-                        color: AppColors.gold600,
+                        color: g.muted,
                       ),
                       title: 'Seller & Landlord Hub',
                       showChevron: true,
@@ -306,10 +306,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   if (user.isAgentOrAdmin) ...[
                     const GruhaDivider(),
                     GruhaListRow(
-                      leading: const GruhaIcon(
+                      leading: GruhaIcon(
                         GruhaIcons.users,
                         size: 17,
-                        color: AppColors.gold600,
+                        color: g.muted,
                       ),
                       title: 'Agent Lead Pipeline',
                       showChevron: true,
@@ -328,6 +328,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               children: [
+                GruhaListRow(
+                  leading: GruhaIcon(GruhaIcons.scale, size: 17, color: context.gruha.muted),
+                  title: 'Home loan & area calculators',
+                  showChevron: true,
+                  onTap: () => context.push('/tools'),
+                ),
+                const GruhaDivider(),
                 GruhaListRow(
                   leading: const GruhaIcon(GruhaIcons.award, size: 17),
                   title: 'Plans & Pricing',

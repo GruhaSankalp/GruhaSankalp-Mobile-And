@@ -317,6 +317,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = const AuthState();
   }
 
+  /// Permanently removes the account on the server, then signs out here.
+  Future<bool> deleteAccount(AuthRemoteDataSource remote) async {
+    try {
+      await remote.deleteAccount();
+      await signOut();
+      return true;
+    } catch (e) {
+      state = state.copyWith(
+        errorMessage: _friendly(e, 'Could not delete your account.'),
+      );
+      return false;
+    }
+  }
+
   String _friendly(Object e, String fallback) {
     if (e is AppException) {
       final m = e.message;

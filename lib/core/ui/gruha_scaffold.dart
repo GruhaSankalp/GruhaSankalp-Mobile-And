@@ -90,7 +90,7 @@ class GruhaTopBar extends StatelessWidget {
     this.onBack,
     this.fallbackRoute = '/home',
     this.actions = const [],
-    this.showDivider = true,
+    this.showDivider = false,
     this.backgroundColor,
   });
 
@@ -127,13 +127,12 @@ class GruhaTopBar extends StatelessWidget {
                   }
                 },
                 borderRadius: GruhaRadius.mdAll,
-                color: g.subtle,
-                border: Border.all(color: g.border),
+                color: const Color(0x00000000),
                 padding: const EdgeInsets.all(8),
                 semanticLabel: 'Back',
                 child: GruhaIcon(
                   GruhaIcons.arrowLeft,
-                  size: 18,
+                  size: 20,
                   color: g.heading,
                 ),
               ),
@@ -150,14 +149,14 @@ class GruhaTopBar extends StatelessWidget {
                           title!,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: context.gType.h2.copyWith(fontSize: 17),
+                          style: context.gType.h2,
                         ),
                       if (subtitle != null && subtitle!.isNotEmpty)
                         Text(
                           subtitle!,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: context.gType.caption.copyWith(fontSize: 11),
+                          style: context.gType.subtext,
                         ),
                     ],
                   ),
@@ -404,7 +403,7 @@ class GruhaAvatar extends StatelessWidget {
             style: TextStyle(
               fontFamily: GruhaType.fontFamily,
               fontSize: size * 0.42,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: foregroundColor ?? g.heading,
               decoration: TextDecoration.none,
             ),
@@ -525,7 +524,7 @@ class GruhaSectionHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: context.gType.h2),
+              Text(title, style: context.gType.h2.copyWith(fontSize: 17)),
               if (subtitle != null && subtitle!.isNotEmpty) ...[
                 const SizedBox(height: 2),
                 Text(subtitle!, style: context.gType.subtext),

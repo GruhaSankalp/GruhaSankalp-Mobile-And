@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/exceptions/app_exceptions.dart';
 import '../../../../core/ui/gruha_ui.dart';
+import '../../../../core/utils/text_cleaner.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/extensions/context_extensions.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -69,11 +70,26 @@ class _PricingScreenState extends ConsumerState<PricingScreen> {
     }
     setState(() => _subscribingId = plan.id);
     try {
-      final sub = await ref.read(contentServiceProvider).subscribe(plan.id);
-      ref.invalidate(mySubscriptionProvider);
+      final service = ref.read(contentServiceProvider);
+      final String message;
+      if (plan.price > 0) {
+        // Online payment is not connected yet, so paid plans go to the team.
+        final user = auth.user!;
+        await service.createSupportTicket(
+          name: user.fullName ?? user.phoneNumber,
+          email: (user.email ?? '').isEmpty ? 'Not provided' : user.email!,
+          subject: 'Plan request: ${plan.name}',
+          message: 'I would like the ${plan.name} plan for ${plan.roleName} accounts. Please contact me about payment. Phone: ${user.phoneNumber}',
+        );
+        message = 'Request sent. Our team will contact you.';
+      } else {
+        final sub = await service.subscribe(plan.id);
+        ref.invalidate(mySubscriptionProvider);
+        message = '${sub.planName} plan is active';
+      }
       if (!mounted) return;
       setState(() => _subscribingId = null);
-      context.showToast('Activated ${sub.planName}!', isSuccess: true);
+      context.showToast(message, isSuccess: true);
     } catch (e) {
       if (!mounted) return;
       setState(() => _subscribingId = null);
@@ -210,7 +226,7 @@ class _PricingScreenState extends ConsumerState<PricingScreen> {
                                           style: context.gType.display.copyWith(
                                             fontSize: 26,
                                             color: g.isDark
-                                                ? AppColors.gold400
+                                                ? const Color(0xFFFFFFFF)
                                                 : AppColors.navy950,
                                           ),
                                         ),
@@ -239,7 +255,7 @@ class _PricingScreenState extends ConsumerState<PricingScreen> {
                                               const SizedBox(width: 8),
                                               Expanded(
                                                 child: Text(
-                                                  f,
+                                                  TextCleaner.feature(f),
                                                   style: context.gType.body
                                                       .copyWith(fontSize: 13),
                                                 ),
@@ -253,7 +269,7 @@ class _PricingScreenState extends ConsumerState<PricingScreen> {
                                       label: isActivePlan
                                           ? 'Current Plan'
                                           : eligible
-                                              ? 'Choose ${plan.name}'
+                                              ? plan.price > 0 ? 'Request ${plan.name}' : 'Choose ${plan.name}'
                                               : 'For ${plan.roleName} accounts',
                                       variant: isActivePlan
                                           ? GruhaButtonVariant.secondary

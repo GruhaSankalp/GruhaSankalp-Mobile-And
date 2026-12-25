@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
+
 enum Environment { dev, staging, prod }
 
 class EnvConfig {
@@ -16,7 +18,10 @@ class EnvConfig {
   });
 
   static const String _envDefine =
-      String.fromEnvironment('ENV', defaultValue: 'prod');
+      String.fromEnvironment(
+    'ENV',
+    defaultValue: kReleaseMode ? 'prod' : 'dev',
+  );
   static const String _apiOverride =
       String.fromEnvironment('API_BASE_URL', defaultValue: '');
 
@@ -26,7 +31,7 @@ class EnvConfig {
   //   --dart-define=API_BASE_URL=http://192.168.x.x:5158/api
   static const EnvConfig dev = EnvConfig(
     environment: Environment.dev,
-    apiBaseUrl: 'http://10.0.2.2:5158/api',
+    apiBaseUrl: 'http://192.168.31.218:5158/api',
     apiVersion: 'v1',
     enableLogging: true,
     fallbackToLocalData: false,
@@ -48,7 +53,7 @@ class EnvConfig {
     fallbackToLocalData: false,
   );
 
-  static EnvConfig current = prod;
+  static EnvConfig current = dev;
 
   static void initialize([Environment? env]) {
     final resolved = env ??

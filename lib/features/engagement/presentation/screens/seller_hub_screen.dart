@@ -1,7 +1,9 @@
 import 'dart:io';
 import 'package:flutter/widgets.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../content/data/content_service.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/exceptions/app_exceptions.dart';
 import '../../../../core/ui/gruha_ui.dart';
@@ -11,6 +13,7 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../properties/domain/entities/property_entity.dart';
 import '../../../properties/presentation/providers/property_provider.dart';
 import '../../data/engagement_service.dart';
+import '../widgets/edit_listing_sheet.dart';
 
 /// Seller & Landlord Hub matching web `/seller`.
 /// Features: live stats, own listings, 3-gate verification modal (Gate 1/2
@@ -49,9 +52,7 @@ class SellerHubScreen extends ConsumerWidget {
             icon: GruhaIcons.plus,
             size: 34,
             iconSize: 16,
-            backgroundColor: AppColors.gold500,
-            color: AppColors.navy950,
-            border: Border.all(color: AppColors.gold500),
+
             onPressed: () => context.push('/post-property'),
             semanticLabel: 'Post Property',
           ),
@@ -84,7 +85,7 @@ class SellerHubScreen extends ConsumerWidget {
                 childAspectRatio: 2.1,
                 children: [
                   _MetricTile(
-                    label: 'Active Listings',
+                    label: 'Listings',
                     value: '${s.activeListings}',
                     icon: GruhaIcons.home,
                   ),
@@ -175,7 +176,7 @@ class _MetricTile extends StatelessWidget {
               color: g.accentSoft,
               borderRadius: GruhaRadius.mdAll,
             ),
-            child: GruhaIcon(icon, size: 16, color: AppColors.gold600),
+            child: GruhaIcon(icon, size: 16, color: AppColors.steel),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -275,13 +276,17 @@ class _SellerListingCard extends ConsumerWidget {
               Expanded(
                 child: Text(
                   item.title,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: context.gType.h3,
                 ),
               ),
               const SizedBox(width: 8),
-              GruhaBadge(label: statusLabel, tone: tone),
+              GruhaBadge(
+                label: statusLabel.replaceAllMapped(
+                    RegExp(r'(?<=[a-z])[A-Z]'), (m) => ' ${m[0]!.toLowerCase()}'),
+                tone: tone,
+              ),
             ],
           ),
           const SizedBox(height: 6),
@@ -289,7 +294,7 @@ class _SellerListingCard extends ConsumerWidget {
             children: [
               Text(
                 CurrencyFormatter.formatCompact(item.price),
-                style: context.gType.bodyStrong.copyWith(color: AppColors.gold600),
+                style: context.gType.bodyStrong.copyWith(color: AppColors.steel),
               ),
               const SizedBox(width: 14),
               GruhaIcon(GruhaIcons.eye, size: 13, color: context.gruha.muted),
@@ -317,6 +322,13 @@ class _SellerListingCard extends ConsumerWidget {
                 expand: false,
                 icon: GruhaIcons.externalLink,
                 onPressed: () => context.push('/properties/${item.id}'),
+              ),
+              GruhaButton(
+                label: 'Edit',
+                variant: GruhaButtonVariant.outline,
+                size: GruhaButtonSize.sm,
+                expand: false,
+                onPressed: () => EditListingSheet.show(context, item.id),
               ),
               GruhaButton(
                 label: isVerified ? 'Promote' : 'Verification',
@@ -387,14 +399,17 @@ class _PromoteSheetState extends ConsumerState<_PromoteSheet> {
   Future<void> _submit() async {
     setState(() => _loading = true);
     try {
-      await ref.read(engagementServiceProvider).promoteProperty(
-            widget.propertyId,
-            type: _selectedType,
-            days: _days,
+      // Online payment is not connected yet, so the team completes promotions.
+      final user = ref.read(authNotifierProvider).user!;
+      await ref.read(contentServiceProvider).createSupportTicket(
+            name: user.fullName ?? user.phoneNumber,
+            email: (user.email ?? '').isEmpty ? 'Not provided' : user.email!,
+            subject: 'Promotion request: $_selectedType',
+            message:
+                'Please promote "${widget.title}" (${widget.propertyId}) as $_selectedType for $_days days. Phone: ${user.phoneNumber}',
           );
-      ref.invalidate(sellerPropertiesProvider);
       if (!mounted) return;
-      context.showToast('$_selectedType promotion active for $_days days!',
+      context.showToast('Request sent. Our team will contact you.',
           isSuccess: true);
       Navigator.of(context).pop();
     } catch (e) {
@@ -430,7 +445,7 @@ class _PromoteSheetState extends ConsumerState<_PromoteSheet> {
               onTap: () => setState(() => _selectedType = t.$1),
               color: _selectedType == t.$1 ? g.accentSoft : g.subtle,
               border: Border.all(
-                color: _selectedType == t.$1 ? AppColors.gold500 : g.border,
+                color: _selectedType == t.$1 ? AppColors.steel : g.border,
               ),
               padding: const EdgeInsets.all(12),
               child: Row(
@@ -447,7 +462,7 @@ class _PromoteSheetState extends ConsumerState<_PromoteSheet> {
                   Text(
                     '₹${t.$2}/day',
                     style: context.gType.bodyStrong
-                        .copyWith(color: AppColors.gold600),
+                        .copyWith(color: AppColors.steel),
                   ),
                 ],
               ),
@@ -471,7 +486,7 @@ class _PromoteSheetState extends ConsumerState<_PromoteSheet> {
           ),
           const SizedBox(height: 16),
           GruhaButton(
-            label: 'Activate (${CurrencyFormatter.formatFull(perDay * _days)})',
+            label: 'Request promotion (${CurrencyFormatter.formatFull(perDay * _days)})',
             variant: GruhaButtonVariant.gold,
             icon: GruhaIcons.zap,
             isLoading: _loading,
@@ -507,50 +522,57 @@ class _VerificationSheetState extends ConsumerState<_VerificationSheet> {
     'Other',
   ];
   String _docType = _docTypes.first;
-  final _docUrlC = TextEditingController();
   final _reasonC = TextEditingController();
   bool _busy = false;
 
+  /// The server accepts documents only after the team has asked for them.
+  static bool _awaitingDocuments(String? status) =>
+      _statusIs(status, 'documentspending');
+
+  static bool _statusIs(String? status, String name) =>
+      status?.replaceAll(' ', '').toLowerCase() == name;
+
   @override
   void dispose() {
-    _docUrlC.dispose();
     _reasonC.dispose();
     super.dispose();
   }
 
   Future<void> _submitDocument() async {
-    final input = _docUrlC.text.trim();
-    if (input.isEmpty) {
-      context.showToast('Enter a document file path or https:// URL',
-          isError: true);
+    final picked = await openFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(
+          label: 'Documents',
+          extensions: ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
+          mimeTypes: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
+          uniformTypeIdentifiers: ['com.adobe.pdf', 'public.image'],
+        ),
+      ],
+    );
+    final path = picked?.path;
+    if (path == null || !mounted) return;
+    final file = File(path);
+    if (file.lengthSync() > 10 * 1000 * 1000) {
+      context.showToast('Choose a file smaller than 10 MB', isError: true);
       return;
     }
     setState(() => _busy = true);
     try {
-      String finalUrl = input;
-      if (!input.startsWith('http://') && !input.startsWith('https://')) {
-        final f = File(input);
-        if (!f.existsSync()) {
-          throw AppException(message: 'File path not found on device');
-        }
-        final uploaded = await ref
-            .read(engagementServiceProvider)
-            .uploadFiles([f], kind: 'documents', propertyId: widget.propertyId);
-        if (uploaded.isEmpty) {
-          throw AppException(message: 'Upload returned no URL');
-        }
-        finalUrl = uploaded.first;
+      final uploaded = await ref
+          .read(engagementServiceProvider)
+          .uploadFiles([file], kind: 'documents', propertyId: widget.propertyId);
+      if (uploaded.isEmpty) {
+        throw AppException(message: 'Upload returned no file');
       }
       await ref.read(engagementServiceProvider).addDocuments(
         widget.propertyId,
-        [(documentType: _docType, fileUrl: finalUrl)],
+        [(documentType: _docType, fileUrl: uploaded.first)],
       );
       ref.invalidate(propertyDetailProvider(widget.propertyId));
       ref.invalidate(sellerPropertiesProvider);
       if (!mounted) return;
-      _docUrlC.clear();
       setState(() => _busy = false);
-      context.showToast('Document attached!', isSuccess: true);
+      context.showToast('Document attached', isSuccess: true);
     } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
@@ -683,7 +705,7 @@ class _VerificationSheetState extends ConsumerState<_VerificationSheet> {
                                 const GruhaIcon(
                                   GruhaIcons.fileText,
                                   size: 15,
-                                  color: AppColors.gold600,
+                                  color: AppColors.steel,
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
@@ -701,31 +723,35 @@ class _VerificationSheetState extends ConsumerState<_VerificationSheet> {
                     ],
                     const GruhaDivider(),
                     const SizedBox(height: 12),
-                    Text('Upload Verification Document',
-                        style: context.gType.label),
-                    const SizedBox(height: 8),
-                    GruhaDropdownField<String>(
-                      hint: 'Document type',
-                      value: _docType,
-                      items: _docTypes,
-                      itemLabel: (d) => d,
-                      onChanged: (d) => setState(() => _docType = d),
-                    ),
-                    const SizedBox(height: 8),
-                    GruhaTextField(
-                      controller: _docUrlC,
-                      hint: 'https://… or local file path',
-                      prefixIcon: GruhaIcons.upload,
-                    ),
-                    const SizedBox(height: 8),
-                    GruhaButton(
-                      label: 'Submit Document',
-                      size: GruhaButtonSize.sm,
-                      icon: GruhaIcons.upload,
-                      isLoading: _busy,
-                      onPressed: _submitDocument,
-                    ),
-                    if (widget.isAgentOrAdmin) ...[
+                    if (_awaitingDocuments(prop.listingStatusName)) ...[
+                      Text('Upload Verification Document',
+                          style: context.gType.label),
+                      const SizedBox(height: 8),
+                      GruhaDropdownField<String>(
+                        hint: 'Document type',
+                        value: _docType,
+                        items: _docTypes,
+                        itemLabel: (d) => d,
+                        onChanged: (d) => setState(() => _docType = d),
+                      ),
+                      const SizedBox(height: 8),
+                      GruhaButton(
+                        label: 'Choose file & upload',
+                        size: GruhaButtonSize.sm,
+                        icon: GruhaIcons.upload,
+                        isLoading: _busy,
+                        onPressed: _submitDocument,
+                      ),
+                    ] else
+                      Text(
+                        prop.verified
+                            ? 'This listing is verified. No documents are needed.'
+                            : 'Your listing is with our team. You can upload documents here once we ask for them.',
+                        style: context.gType.subtext,
+                      ),
+                    if (widget.isAgentOrAdmin &&
+                        (_statusIs(prop.listingStatusName, 'pending') ||
+                            _statusIs(prop.listingStatusName, 'pendingdocumentreview'))) ...[
                       const SizedBox(height: 16),
                       const GruhaDivider(),
                       const SizedBox(height: 12),
@@ -738,35 +764,27 @@ class _VerificationSheetState extends ConsumerState<_VerificationSheet> {
                         maxLines: 3,
                       ),
                       const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: GruhaButton(
-                              label: 'G1: Req Docs',
-                              size: GruhaButtonSize.sm,
-                              variant: GruhaButtonVariant.outline,
-                              isLoading: _busy,
-                              onPressed: () => _gateDecision(
-                                gate2: false,
-                                decision: 'RequestDocuments',
-                              ),
-                            ),
+                      if (_statusIs(prop.listingStatusName, 'pending'))
+                        GruhaButton(
+                          label: 'Request documents',
+                          size: GruhaButtonSize.sm,
+                          variant: GruhaButtonVariant.outline,
+                          isLoading: _busy,
+                          onPressed: () => _gateDecision(
+                            gate2: false,
+                            decision: 'RequestDocuments',
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: GruhaButton(
-                              label: 'G2: Approve',
-                              size: GruhaButtonSize.sm,
-                              variant: GruhaButtonVariant.gold,
-                              isLoading: _busy,
-                              onPressed: () => _gateDecision(
-                                gate2: true,
-                                decision: 'Approve',
-                              ),
-                            ),
+                        )
+                      else
+                        GruhaButton(
+                          label: 'Approve documents',
+                          size: GruhaButtonSize.sm,
+                          isLoading: _busy,
+                          onPressed: () => _gateDecision(
+                            gate2: true,
+                            decision: 'Approve',
                           ),
-                        ],
-                      ),
+                        ),
                       const SizedBox(height: 8),
                       GruhaButton(
                         label: 'Reject Listing',
@@ -774,7 +792,8 @@ class _VerificationSheetState extends ConsumerState<_VerificationSheet> {
                         variant: GruhaButtonVariant.danger,
                         isLoading: _busy,
                         onPressed: () => _gateDecision(
-                          gate2: prop.documents.isNotEmpty,
+                          gate2: _statusIs(
+                              prop.listingStatusName, 'pendingdocumentreview'),
                           decision: 'Reject',
                         ),
                       ),

@@ -111,7 +111,7 @@ class GruhaSwitch extends StatelessWidget {
           height: 25,
           padding: const EdgeInsets.all(2.5),
           decoration: BoxDecoration(
-            color: value ? (g.isDark ? AppColors.gold500 : AppColors.navy900) : g.borderStrong,
+            color: value ? (g.isDark ? AppColors.steel : AppColors.navy900) : g.borderStrong,
             borderRadius: GruhaRadius.pillAll,
           ),
           child: AnimatedAlign(
@@ -233,7 +233,7 @@ class GruhaSlider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final g = context.gruha;
-    final active = activeColor ?? (g.isDark ? AppColors.gold500 : AppColors.navy900);
+    final active = activeColor ?? (g.isDark ? AppColors.steel : AppColors.navy900);
     final ratio = max == min ? 0.0 : ((value - min) / (max - min)).clamp(0.0, 1.0);
 
     return LayoutBuilder(
@@ -336,7 +336,7 @@ class _GruhaRangeSliderState extends State<GruhaRangeSlider> {
   @override
   Widget build(BuildContext context) {
     final g = context.gruha;
-    final active = g.isDark ? AppColors.gold500 : AppColors.navy900;
+    final active = g.isDark ? AppColors.steel : AppColors.navy900;
     final span = (widget.max - widget.min).abs();
     final rStart = span == 0 ? 0.0 : ((widget.start - widget.min) / span).clamp(0.0, 1.0);
     final rEnd = span == 0 ? 1.0 : ((widget.end - widget.min) / span).clamp(0.0, 1.0);
@@ -460,17 +460,17 @@ class GruhaChip extends StatelessWidget {
     this.trailingIcon,
     this.selectedColor,
     this.selectedTextColor,
-    this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+    this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
   });
 
   @override
   Widget build(BuildContext context) {
     final g = context.gruha;
     final bg = selected
-        ? (selectedColor ?? (g.isDark ? AppColors.gold500 : AppColors.navy900))
+        ? (selectedColor ?? g.primary)
         : g.surface;
     final fg = selected
-        ? (selectedTextColor ?? (g.isDark ? AppColors.navy950 : const Color(0xFFFFFFFF)))
+        ? (selectedTextColor ?? g.onPrimary)
         : g.body;
     final border = selected
         ? Border.all(color: const Color(0x00000000))
@@ -555,20 +555,22 @@ class GruhaSegmentedTabs extends StatelessWidget {
           ),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: active ? g.primary : const Color(0x00000000),
+            color: active ? g.surface : const Color(0x00000000),
             borderRadius: GruhaRadius.mdAll,
           ),
-          child: Text(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
             tabs[i],
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontFamily: GruhaType.fontFamily,
               fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: active ? g.onPrimary : g.muted,
+              fontWeight: FontWeight.w600,
+              color: active ? g.heading : g.muted,
               decoration: TextDecoration.none,
             ),
+          ),
           ),
         ),
       );
@@ -579,7 +581,6 @@ class GruhaSegmentedTabs extends StatelessWidget {
       decoration: BoxDecoration(
         color: g.subtle,
         borderRadius: GruhaRadius.lgAll,
-        border: Border.all(color: g.border),
       ),
       child: scrollable
           ? SingleChildScrollView(
@@ -624,43 +625,40 @@ class GruhaBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final g = context.gruha;
-    final (bg, fg, border) = switch (tone) {
+    const none = Color(0x00000000);
+    const white = Color(0xFFFFFFFF);
+    const ink = Color(0xFF101828);
+    // Solid badges sit on photos: white with a coloured icon. Others are soft tints.
+    final (bg, fg, iconColor) = switch (tone) {
       GruhaBadgeTone.navy => solid
-          ? (AppColors.navy900, const Color(0xFFFFFFFF), AppColors.navy900)
-          : (g.subtle, g.heading, g.border),
+          ? (white, ink, ink)
+          : (g.subtle, g.heading, g.muted),
       GruhaBadgeTone.gold => solid
-          ? (AppColors.gold500, AppColors.navy950, AppColors.gold500)
-          : (g.accentSoft, AppColors.gold600, g.accentBorder),
+          ? (AppColors.navy900, white, white)
+          : (g.subtle, g.heading, AppColors.steel),
       GruhaBadgeTone.emerald => solid
-          ? (AppColors.verifiedEmerald, const Color(0xFFFFFFFF), AppColors.verifiedEmerald)
-          : (g.emeraldSoft, g.emerald, g.emerald.withValues(alpha: 0.3)),
-      GruhaBadgeTone.amber => solid
-          ? (AppColors.warningAmber, const Color(0xFFFFFFFF), AppColors.warningAmber)
-          : (g.amberSoft, g.amber, g.amber.withValues(alpha: 0.3)),
-      GruhaBadgeTone.danger => solid
-          ? (AppColors.alertRed, const Color(0xFFFFFFFF), AppColors.alertRed)
-          : (g.dangerSoft, g.danger, g.danger.withValues(alpha: 0.3)),
-      GruhaBadgeTone.rose => solid
-          ? (AppColors.rose600, const Color(0xFFFFFFFF), AppColors.rose600)
-          : (g.roseSoft, g.rose, g.rose.withValues(alpha: 0.3)),
-      GruhaBadgeTone.info => solid
-          ? (const Color(0xFF1D4ED8), const Color(0xFFFFFFFF), const Color(0xFF1D4ED8))
-          : (g.infoSoft, g.info, g.info.withValues(alpha: 0.3)),
-      GruhaBadgeTone.muted => (g.subtle, g.muted, g.border),
+          ? (white, ink, AppColors.verifiedEmerald)
+          : (g.emeraldSoft, g.emerald, g.emerald),
+      GruhaBadgeTone.amber => (g.amberSoft, g.amber, g.amber),
+      GruhaBadgeTone.danger => (g.dangerSoft, g.danger, g.danger),
+      GruhaBadgeTone.rose => (g.roseSoft, g.rose, g.rose),
+      GruhaBadgeTone.info => (g.infoSoft, g.info, g.info),
+      GruhaBadgeTone.muted => (g.subtle, g.muted, g.muted),
     };
+    const border = none;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: GruhaRadius.pillAll,
+        borderRadius: GruhaRadius.smAll,
         border: Border.all(color: border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            GruhaIcon(icon!, size: 11, color: fg, strokeWidth: 2.1),
+            GruhaIcon(icon!, size: 12, color: iconColor, strokeWidth: 2),
             const SizedBox(width: 4),
           ],
           Text(
@@ -670,7 +668,7 @@ class GruhaBadge extends StatelessWidget {
             style: TextStyle(
               fontFamily: GruhaType.fontFamily,
               fontSize: 10.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: fg,
               letterSpacing: 0.15,
               height: 1.15,
@@ -719,7 +717,7 @@ class GruhaPasswordStrengthBar extends StatelessWidget {
             label,
             style: context.gType.caption.copyWith(
               color: color,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],

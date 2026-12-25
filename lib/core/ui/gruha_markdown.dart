@@ -62,7 +62,7 @@ class GruhaMarkdown extends StatelessWidget {
           decoration: BoxDecoration(
             color: g.accentSoft,
             border: const Border(
-              left: BorderSide(color: AppColors.gold500, width: 3),
+              left: BorderSide(color: AppColors.steel, width: 3),
             ),
             borderRadius: const BorderRadius.horizontal(
               right: Radius.circular(GruhaRadius.md),
@@ -85,7 +85,7 @@ class GruhaMarkdown extends StatelessWidget {
                   width: 5,
                   height: 5,
                   decoration: const BoxDecoration(
-                    color: AppColors.gold500,
+                    color: AppColors.steel,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -107,7 +107,7 @@ class GruhaMarkdown extends StatelessWidget {
                 width: 22,
                 child: Text(
                   numMatch.group(1)!,
-                  style: body.copyWith(fontWeight: FontWeight.w700, color: AppColors.gold600),
+                  style: body.copyWith(fontWeight: FontWeight.w600, color: AppColors.steel),
                 ),
               ),
               Expanded(child: _inlineText(context, numMatch.group(2)!, body)),
@@ -141,7 +141,7 @@ class GruhaMarkdown extends StatelessWidget {
       if (m.group(1) != null) {
         spans.add(TextSpan(
           text: m.group(1),
-          style: base.copyWith(fontWeight: FontWeight.w700, color: g.heading),
+          style: base.copyWith(fontWeight: FontWeight.w600, color: g.heading),
         ));
       } else if (m.group(2) != null) {
         spans.add(TextSpan(
@@ -164,7 +164,7 @@ class GruhaMarkdown extends StatelessWidget {
             child: Text(
               label,
               style: base.copyWith(
-                color: g.isDark ? AppColors.gold400 : AppColors.navy700,
+                color: g.isDark ? const Color(0xFFFFFFFF) : AppColors.navy700,
                 fontWeight: FontWeight.w600,
                 decoration: TextDecoration.underline,
               ),

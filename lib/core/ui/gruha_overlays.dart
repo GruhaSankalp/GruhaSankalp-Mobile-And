@@ -406,7 +406,7 @@ class _GruhaCalendarSheetState extends State<_GruhaCalendarSheet> {
                       d,
                       textAlign: TextAlign.center,
                       style: context.gType.caption.copyWith(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -447,7 +447,7 @@ class _GruhaCalendarSheetState extends State<_GruhaCalendarSheet> {
                     border: selected
                         ? null
                         : (date == _dateOnly(DateTime.now())
-                            ? Border.all(color: AppColors.gold500)
+                            ? Border.all(color: AppColors.steel)
                             : null),
                   ),
                   child: Text(
@@ -455,7 +455,7 @@ class _GruhaCalendarSheetState extends State<_GruhaCalendarSheet> {
                     style: TextStyle(
                       fontFamily: GruhaType.fontFamily,
                       fontSize: 13,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                       color: disabled
                           ? g.muted.withValues(alpha: 0.35)
                           : (selected ? g.onPrimary : g.heading),
@@ -503,7 +503,7 @@ class GruhaAccordion extends StatelessWidget {
       color: g.surface,
       borderRadius: GruhaRadius.lgAll,
       border: Border.all(
-        color: expanded ? AppColors.gold500.withValues(alpha: 0.6) : g.border,
+        color: expanded ? AppColors.steel.withValues(alpha: 0.6) : g.border,
       ),
       padding: const EdgeInsets.all(14),
       pressedScale: 0.992,
@@ -522,7 +522,7 @@ class GruhaAccordion extends StatelessWidget {
               GruhaIcon(
                 expanded ? GruhaIcons.chevronUp : GruhaIcons.chevronDown,
                 size: 16,
-                color: expanded ? AppColors.gold600 : g.muted,
+                color: expanded ? AppColors.steel : g.muted,
               ),
             ],
           ),
