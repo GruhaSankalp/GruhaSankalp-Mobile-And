@@ -65,9 +65,18 @@ class SecureStorageService {
     return val == 'true';
   }
 
+  /// Ends the session and removes what that person did on this phone, so the
+  /// next account never sees it. Saved homes come back from the server.
   Future<void> clearAuthTokens() async {
-    await _storage.delete(key: AppConstants.keyAccessToken);
-    await _storage.delete(key: AppConstants.keyRefreshToken);
+    for (final key in const [
+      AppConstants.keyAccessToken,
+      AppConstants.keyRefreshToken,
+      AppConstants.keyFavorites,
+      AppConstants.keyCompareSet,
+      AppConstants.keyRecentSearches,
+    ]) {
+      await _storage.delete(key: key);
+    }
   }
 
   Future<void> clearAll() async {

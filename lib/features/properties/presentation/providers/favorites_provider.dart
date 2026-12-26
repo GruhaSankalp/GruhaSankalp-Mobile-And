@@ -29,6 +29,7 @@ class FavoritesNotifier extends StateNotifier<Set<String>> {
       syncWithServer(pushLocalFirst: true);
     } else {
       _didInitialMerge = false;
+      state = <String>{}; // the stored copy is removed with the session
     }
   }
 
@@ -58,8 +59,8 @@ class FavoritesNotifier extends StateNotifier<Set<String>> {
         );
       }
       final serverIds = (await _remote.getSavedPropertyIds()).toSet();
+      if (!mounted || !_isAuthenticated) return; // signed out meanwhile
       _didInitialMerge = true;
-      if (!mounted) return;
       state = serverIds;
       await _storage.writeStringSet(AppConstants.keyFavorites, serverIds);
     } catch (_) {
@@ -141,6 +142,16 @@ final savedPropertiesProvider =
   return remote.batchGetProperties(ids);
 });
 
+/// Runs [clear] when the signed-in person leaves this phone's session.
+void _onSignOut(Ref ref, Future<void> Function() clear) {
+  ref.listen<bool>(
+    authNotifierProvider.select((s) => s.isAuthenticated),
+    (was, now) {
+      if (was == true && !now) clear();
+    },
+  );
+}
+
 class CompareSetNotifier extends StateNotifier<Set<String>> {
   static const int maxCompare = 3;
   final SecureStorageService _storage;
@@ -188,7 +199,9 @@ class CompareSetNotifier extends StateNotifier<Set<String>> {
 final compareSetProvider =
     StateNotifierProvider<CompareSetNotifier, Set<String>>((ref) {
   final storage = ref.watch(secureStorageServiceProvider);
-  return CompareSetNotifier(storage);
+  final notifier = CompareSetNotifier(storage);
+  _onSignOut(ref, notifier.clear);
+  return notifier;
 });
 
 final comparePropertiesProvider =
@@ -237,5 +250,7 @@ class RecentSearchesNotifier extends StateNotifier<List<String>> {
 final recentSearchesProvider =
     StateNotifierProvider<RecentSearchesNotifier, List<String>>((ref) {
   final storage = ref.watch(secureStorageServiceProvider);
-  return RecentSearchesNotifier(storage);
+  final notifier = RecentSearchesNotifier(storage);
+  _onSignOut(ref, notifier.clear);
+  return notifier;
 });

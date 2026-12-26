@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/localities.dart';
 import '../../../../core/exceptions/app_exceptions.dart';
 import '../../../../core/ui/gruha_ui.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -44,6 +45,8 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
   // Step 2: Location & Price
   String _city = 'Hyderabad';
   final _localityC = TextEditingController();
+  static const _otherArea = 'Other area in Hyderabad';
+  bool _otherLocality = false;
   final _addressC = TextEditingController();
   final _priceC = TextEditingController();
   final _maintenanceC = TextEditingController();
@@ -143,8 +146,20 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
         _ => ['Apartment', 'Builder Floor', 'Independent House', 'Villa', '1RK/Studio House'],
       };
 
+  /// Uses the list's own spelling when the area is on it.
+  void _setLocality(String text) {
+    final name = knownLocality(text);
+    setState(() {
+      _localityC.text = name;
+      _otherLocality = name.isEmpty
+          ? _otherLocality
+          : !hyderabadLocalities.contains(name);
+    });
+  }
+
   bool _validateStep(int step) {
     if (step == 1) {
+      _setLocality(_localityC.text);
       final locErr = FormValidators.validateLocality(_localityC.text);
       final priceErr = FormValidators.validatePrice(_priceC.text);
       if (locErr != null) {
@@ -379,7 +394,7 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
     final g = context.gruha;
     final auth = ref.watch(authNotifierProvider);
     final cities = ref.watch(citiesProvider).valueOrNull ??
-        const ['Hyderabad', 'Bengaluru', 'Mumbai', 'Pune', 'Chennai', 'Visakhapatnam', 'Delhi NCR'];
+        const ['Hyderabad'];
     const labels = ['Category', 'Location', 'Specs', 'Description', 'Publish'];
 
     return GruhaScaffold(
@@ -638,12 +653,30 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
           onChanged: (c) => setState(() => _city = c),
         ),
         const SizedBox(height: 10),
-        GruhaTextField(
-          controller: _localityC,
-          label: 'Locality / Area *',
-          hint: 'e.g. Kokapet, Madhapur',
-          prefixIcon: GruhaIcons.mapPin,
-        ),
+        if (_city == 'Hyderabad')
+          GruhaDropdownField<String>(
+            label: 'Locality / Area *',
+            hint: 'Select locality',
+            prefixIcon: GruhaIcons.mapPin,
+            value: _otherLocality
+                ? _otherArea
+                : (_localityC.text.isEmpty ? null : _localityC.text),
+            items: const [...hyderabadLocalities, _otherArea],
+            itemLabel: (l) => l,
+            searchable: true,
+            onChanged: (l) => setState(() {
+              _otherLocality = l == _otherArea;
+              _localityC.text = _otherLocality ? '' : l;
+            }),
+          ),
+        if (_city == 'Hyderabad' && _otherLocality) const SizedBox(height: 10),
+        if (_city != 'Hyderabad' || _otherLocality)
+          GruhaTextField(
+            controller: _localityC,
+            label: _otherLocality ? 'Area name *' : 'Locality / Area *',
+            hint: 'e.g. Uppal',
+            prefixIcon: GruhaIcons.mapPin,
+          ),
         const SizedBox(height: 10),
         GruhaTextField(
           controller: _addressC,
@@ -670,7 +703,7 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
               if (locality != null &&
                   locality.isNotEmpty &&
                   _localityC.text.trim().isEmpty) {
-                _localityC.text = locality;
+                _setLocality(locality);
               }
               if (address != null &&
                   address.isNotEmpty &&
@@ -1180,7 +1213,7 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
               ),
               const SizedBox(height: 10),
               Text(
-                'Submitted listings enter Gate 1 screening as Pending Verification.',
+                'Our team checks every listing before it goes live.',
                 style: context.gType.caption.copyWith(color: AppColors.steel),
               ),
             ],

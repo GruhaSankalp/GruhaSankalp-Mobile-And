@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/constants/localities.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../engagement/data/engagement_service.dart';
 import '../../data/datasources/property_remote_datasource.dart';
@@ -114,23 +115,17 @@ final citiesProvider = FutureProvider<List<String>>((ref) async {
     final list = await ref.watch(engagementServiceProvider).getCities();
     if (list.isNotEmpty) return list;
   } catch (_) {}
-  return const [
-    'Hyderabad',
-    'Bengaluru',
-    'Mumbai',
-    'Pune',
-    'Chennai',
-    'Visakhapatnam',
-    'Delhi NCR',
-  ];
+  return const ['Hyderabad'];
 });
 
 final localitiesProvider =
     FutureProvider.family<List<String>, String>((ref, cityName) async {
   if (cityName.trim().isEmpty || cityName == 'All') return const [];
+  final known = cityName == 'Hyderabad' ? hyderabadLocalities : const <String>[];
   try {
-    return await ref.watch(engagementServiceProvider).getLocalities(cityName);
+    final live = await ref.watch(engagementServiceProvider).getLocalities(cityName);
+    return {...known, ...live.map(knownLocality)}.toList();
   } catch (_) {
-    return const [];
+    return known;
   }
 });

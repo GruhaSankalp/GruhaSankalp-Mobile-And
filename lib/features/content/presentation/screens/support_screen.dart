@@ -303,8 +303,8 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
   Widget _buildLegalPolicies() {
     const items = [
       (
-        'How does GruhaSankalp 3-Gate Verification work?',
-        'Gate 1: Initial listing screening by our field/agent team (requests required proofs or rejects spam). Document Stage: Owner uploads Ownership Proof, RERA Certificate, Tax Receipt, or Encumbrance Certificate. Gate 2: Agent verifies documents before final admin approval turns the property Verified.',
+        'How does GruhaSankalp verify a listing?',
+        'Our admin team checks each new listing and asks the lister for documents such as ownership proof, RERA certificate, tax receipt or encumbrance certificate. The team checks the documents and then gives final approval. Only approved listings are shown to buyers.',
       ),
       (
         'Are there brokerage charges on Direct Owner homes?',

@@ -4,9 +4,24 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/ui/gruha_ui.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../shared/widgets/send_enquiry_modal.dart';
 import '../../../properties/domain/repositories/property_repository.dart';
 import '../../../properties/presentation/providers/property_provider.dart';
 import '../../data/content_service.dart';
+
+/// Sends an enquiry to the project's builder, about [unit] when one was picked.
+void _contactBuilder(BuildContext context, ProjectItem p, {ProjectUnitItem? unit}) {
+  final about = unit == null
+      ? ''
+      : ' (${unit.bedrooms} BHK, unit ${unit.unitNo}, tower ${unit.tower})';
+  SendEnquiryModal.show(
+    context,
+    projectId: p.id,
+    propertyTitle: p.name,
+    initialMessage:
+        'Hi, I am interested in ${p.name}$about. Please call me back with more details.',
+  );
+}
 
 /// Builder Townships directory & interactive Floor-Stacking Unit Matrix.
 /// Matches web `/projects` (`ProjectsClient.tsx`) and extends it with `/projects/{id}/matrix`.
@@ -18,8 +33,8 @@ class ProjectsScreen extends ConsumerStatefulWidget {
 }
 
 class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
-  static const _cities = ['All', 'Hyderabad', 'Bengaluru', 'Visakhapatnam', 'Chennai'];
-  String _city = 'All';
+  static const _cities = ['Hyderabad'];
+  String _city = _cities.first;
   String _query = '';
 
   void _openMatrix(ProjectItem proj) {
@@ -52,8 +67,8 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                   prefixIcon: GruhaIcons.search,
                   onChanged: (v) => setState(() => _query = v),
                 ),
-                const SizedBox(height: 10),
-                SizedBox(
+                if (_cities.length > 1) const SizedBox(height: 10),
+                if (_cities.length > 1) SizedBox(
                   height: 40,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
@@ -94,7 +109,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                   return const GruhaEmptyState(
                     icon: GruhaIcons.buildings,
                     title: 'No projects found',
-                    message: 'Try another city or clear your search filter.',
+                    message: 'Clear your search to see every project.',
                   );
                 }
 
@@ -226,6 +241,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                                 Expanded(
                                   child: GruhaButton(
                                     label: 'Listings',
+                                    variant: GruhaButtonVariant.outline,
                                     size: GruhaButtonSize.sm,
                                     onPressed: () {
                                       ref.read(propertyFilterProvider.notifier).state =
@@ -235,6 +251,13 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                                   ),
                                 ),
                               ],
+                            ),
+                            const SizedBox(height: 8),
+                            GruhaButton(
+                              label: 'Contact Builder',
+                              icon: GruhaIcons.send,
+                              size: GruhaButtonSize.sm,
+                              onPressed: () => _contactBuilder(context, p),
                             ),
                           ],
                         ),
@@ -400,6 +423,13 @@ class _ProjectMatrixSheetState extends ConsumerState<_ProjectMatrixSheet> {
                         ),
                       ],
                       const SizedBox(height: 12),
+                      if (towerUnits.any((u) => u.status == 'Available')) ...[
+                        Text(
+                          'Tap an available unit to enquire about it.',
+                          style: context.gType.caption,
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                       if (towerUnits.isEmpty)
                         const GruhaEmptyState(
                           icon: GruhaIcons.layers,
@@ -417,7 +447,8 @@ class _ProjectMatrixSheetState extends ConsumerState<_ProjectMatrixSheet> {
                                 : status == 'hold' || status == 'blocked'
                                     ? (g.amberSoft, g.amber)
                                     : (g.subtle, g.muted);
-                            return Container(
+                            final open = u.status == 'Available';
+                            final tile = Container(
                               width: 102,
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
@@ -443,7 +474,25 @@ class _ProjectMatrixSheetState extends ConsumerState<_ProjectMatrixSheet> {
                                     CurrencyFormatter.formatCompact(u.price),
                                     style: context.gType.label.copyWith(fontSize: 11),
                                   ),
+                                  if (open)
+                                    Text(
+                                      'Enquire',
+                                      style: context.gType.caption.copyWith(
+                                        color: fg,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
                                 ],
+                              ),
+                            );
+                            if (!open) return tile;
+                            return Semantics(
+                              button: true,
+                              label: 'Enquire about unit ${u.unitNo}, tower ${u.tower}',
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => _contactBuilder(context, widget.project, unit: u),
+                                child: tile,
                               ),
                             );
                           }).toList(),

@@ -5,13 +5,14 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/exceptions/app_exceptions.dart';
 import '../../../../core/ui/gruha_ui.dart';
+import '../../../../core/utils/text_cleaner.dart';
 import '../../../../shared/extensions/context_extensions.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../content/data/content_service.dart';
 import '../../../properties/presentation/providers/property_provider.dart';
 import '../../data/engagement_service.dart';
 
-/// Agent Lead Pipeline matching web `/agent`.
+/// Lead pipeline for owners, agents and builders, matching web `/agent`.
 class AgentLeadsScreen extends ConsumerStatefulWidget {
   const AgentLeadsScreen({super.key});
 
@@ -29,6 +30,15 @@ class _AgentLeadsScreenState extends ConsumerState<AgentLeadsScreen> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  /// Same rules as the server: no return to New, and a closed lead has to be
+  /// reopened first.
+  static bool _canMove(String from, String to) {
+    if (from == to) return true;
+    if (to == 'New') return false;
+    return !const {'Converted', 'Lost'}.contains(from) ||
+        const {'Contacted', 'Negotiation'}.contains(to);
   }
 
   Future<void> _load() async {
@@ -77,14 +87,14 @@ class _AgentLeadsScreenState extends ConsumerState<AgentLeadsScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authNotifierProvider).user;
-    if (user == null || !user.isAgentOrAdmin) {
+    if (user == null || !user.isLister) {
       return GruhaScaffold(
-        topBar: const GruhaTopBar(title: 'Agent Lead Pipeline'),
+        topBar: const GruhaTopBar(title: 'Lead Pipeline'),
         body: GruhaEmptyState(
           icon: GruhaIcons.users,
-          title: 'Agent Access Only',
+          title: 'For owners, agents and builders',
           message:
-              'Switch to Agent role in Profile or sign in with an Agent account.',
+              'Leads come from your own listings. Change your role in Profile to list a property.',
           actionLabel: user == null ? 'Sign In' : 'Open Profile',
           onAction: () => context.push(user == null ? '/login' : '/profile'),
         ),
@@ -97,7 +107,7 @@ class _AgentLeadsScreenState extends ConsumerState<AgentLeadsScreen> {
 
     return GruhaScaffold(
       topBar: const GruhaTopBar(
-        title: 'Agent Lead Pipeline',
+        title: 'Lead Pipeline',
         subtitle: 'Manage active buyer enquiries & conversion stages',
       ),
       body: _loading
@@ -146,7 +156,7 @@ class _AgentLeadsScreenState extends ConsumerState<AgentLeadsScreen> {
                               for (final e in stageEntries) ...[
                                 const SizedBox(width: 8),
                                 GruhaChip(
-                                  label: e.value,
+                                  label: TextCleaner.words(e.value),
                                   selected: _stageFilter == e.key,
                                   onTap: () {
                                     setState(() => _stageFilter = e.key);
@@ -184,7 +194,8 @@ class _AgentLeadsScreenState extends ConsumerState<AgentLeadsScreen> {
                                           ? 'New Lead'
                                           : lead.stageName == 'Converted'
                                               ? 'Closed Deal'
-                                              : lead.stageName,
+                                              : TextCleaner.words(
+                                                  lead.stageName),
                                       tone: lead.stageName == 'Converted'
                                           ? GruhaBadgeTone.emerald
                                           : lead.stageName == 'Lost'
@@ -234,10 +245,13 @@ class _AgentLeadsScreenState extends ConsumerState<AgentLeadsScreen> {
                                               ? lead.stageId.toLowerCase()
                                               : null,
                                           items: stageEntries
+                                              .where((e) => _canMove(
+                                                  lead.stageName, e.value))
                                               .map((e) => e.key)
                                               .toList(),
                                           itemLabel: (id) =>
-                                              stagesMap[id] ?? id,
+                                              TextCleaner.words(
+                                                  stagesMap[id] ?? id),
                                           onChanged: (nextId) =>
                                               _updateStage(lead, nextId),
                                         ),

@@ -32,12 +32,41 @@ abstract class TextCleaner {
     'priority-support': 'Priority support',
     'advisor': 'Property advisor',
     'site-visits': 'Assisted site visits',
+    'verification': 'Listing verification',
+    'pipeline': 'Lead pipeline',
+    'projects': 'Project pages',
+    'microsite': 'Project microsite',
   };
+  static const _countedFeatures = {
+    'listings': 'listings',
+    'mandates': 'client mandates',
+  };
+
+  static const _listingStatuses = {
+    'Draft': 'Paused',
+    'Pending': 'Waiting for first review',
+    'DocumentsPending': 'Upload documents',
+    'AwaitingDocReview': 'Documents being checked',
+    'AwaitingApproval': 'Waiting for final approval',
+    'Verified': 'Live',
+    'Rejected': 'Not approved',
+  };
+
+  /// Same wording as the website for each listing status.
+  static String listingStatus(String name) =>
+      _listingStatuses[name] ?? words(name);
+
+  /// Splits server names: `VisitScheduled` becomes "Visit scheduled".
+  static String words(String name) => name.replaceAllMapped(
+      RegExp(r'(?<=[a-z])[A-Z]'), (m) => ' ${m[0]!.toLowerCase()}');
 
   /// Turns server keys like `priority-support` into readable benefits.
   static String feature(String key) {
     final known = _planFeatures[key.trim().toLowerCase()];
     if (known != null) return known;
+    final parts = key.trim().toLowerCase().split(':');
+    final counted = parts.length == 2 ? _countedFeatures[parts[0]] : null;
+    if (counted != null) return 'Up to ${parts[1]} $counted';
     final words = key.replaceAll(RegExp(r'[-_]+'), ' ').trim();
     return words.isEmpty ? words : words[0].toUpperCase() + words.substring(1);
   }

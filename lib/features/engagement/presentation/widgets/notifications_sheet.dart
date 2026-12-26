@@ -78,7 +78,7 @@ class _NotificationsSheetState extends ConsumerState<NotificationsSheet> {
               icon: GruhaIcons.shieldCheck,
               title: 'Welcome to GruhaSankalp',
               message:
-                  'Browse verified properties, plots, PGs, and builder townships across India.',
+                  'Browse verified properties, plots, PGs, and builder townships in Hyderabad.',
               tone: GruhaBadgeTone.emerald,
             ),
             const SizedBox(height: 8),

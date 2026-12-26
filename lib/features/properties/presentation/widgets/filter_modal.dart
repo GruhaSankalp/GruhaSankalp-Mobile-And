@@ -162,14 +162,7 @@ class _FilterModalState extends ConsumerState<FilterModal> {
     final cities = <String>[
       'All',
       ...(ref.watch(citiesProvider).valueOrNull ??
-          const <String>[
-            'Hyderabad',
-            'Bengaluru',
-            'Mumbai',
-            'Pune',
-            'Chennai',
-            'Visakhapatnam',
-          ]),
+          const <String>['Hyderabad']),
     ];
     final localities = (_city != null && _city != 'All')
         ? <String>[

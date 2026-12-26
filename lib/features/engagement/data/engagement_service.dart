@@ -321,15 +321,18 @@ class EngagementService {
 
   // ── Enquiries & Leads ──────────────────────────────────────────────────
 
+  /// Give exactly one of [propertyId] and [projectId].
   Future<EnquiryItem> sendEnquiry({
-    required String propertyId,
+    String? propertyId,
+    String? projectId,
     required String name,
     required String phone,
     required String email,
     required String message,
   }) async {
     final res = await _client.post('/v1/enquiries', data: {
-      'propertyId': propertyId,
+      if (propertyId != null) 'propertyId': propertyId,
+      if (projectId != null) 'projectId': projectId,
       'name': name,
       'phone': phone,
       'email': email,
@@ -442,29 +445,7 @@ class EngagementService {
     return _unwrapList(res.data).map(SellerPropertyItem.fromJson).toList();
   }
 
-  // ── Three-gate Verification ────────────────────────────────────────────
-
-  Future<void> gate1Decision(
-    String propertyId, {
-    required String decision,
-    required String reason,
-  }) async {
-    await _client.post(
-      '/v1/properties/${Uri.encodeComponent(propertyId)}/gate1-decision',
-      data: {'decision': decision, 'reason': reason},
-    );
-  }
-
-  Future<void> gate2Decision(
-    String propertyId, {
-    required String decision,
-    required String reason,
-  }) async {
-    await _client.post(
-      '/v1/properties/${Uri.encodeComponent(propertyId)}/gate2-decision',
-      data: {'decision': decision, 'reason': reason},
-    );
-  }
+  // ── Verification ───────────────────────────────────────────────────────
 
   Future<void> addDocuments(
     String propertyId,

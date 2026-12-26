@@ -8,6 +8,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/exceptions/app_exceptions.dart';
 import '../../../../core/ui/gruha_ui.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../core/utils/text_cleaner.dart';
 import '../../../../shared/extensions/context_extensions.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../properties/domain/entities/property_entity.dart';
@@ -16,9 +17,8 @@ import '../../data/engagement_service.dart';
 import '../widgets/edit_listing_sheet.dart';
 
 /// Seller & Landlord Hub matching web `/seller`.
-/// Features: live stats, own listings, 3-gate verification modal (Gate 1/2
-/// decisions for Agents + Document upload via backend `/uploads/images?kind=documents`),
-/// Spotlight / VideoBadge / Homepage promotions, and Delete.
+/// Features: live stats, own listings, verification progress with document
+/// upload (admins make every decision), promotions, and Delete.
 class SellerHubScreen extends ConsumerWidget {
   const SellerHubScreen({super.key});
 
@@ -136,7 +136,6 @@ class SellerHubScreen extends ConsumerWidget {
                     for (final p in list) ...[
                       _SellerListingCard(
                         item: p,
-                        isAgentOrAdmin: user.isAgentOrAdmin,
                       ),
                       const SizedBox(height: 12),
                     ],
@@ -202,12 +201,8 @@ class _MetricTile extends StatelessWidget {
 
 class _SellerListingCard extends ConsumerWidget {
   final SellerPropertyItem item;
-  final bool isAgentOrAdmin;
 
-  const _SellerListingCard({
-    required this.item,
-    required this.isAgentOrAdmin,
-  });
+  const _SellerListingCard({required this.item});
 
   void _openPromote(BuildContext context) {
     showGruhaSheet(
@@ -223,7 +218,6 @@ class _SellerListingCard extends ConsumerWidget {
       builder: (_) => _VerificationSheet(
         propertyId: item.id,
         title: item.title,
-        isAgentOrAdmin: isAgentOrAdmin,
       ),
     );
   }
@@ -283,8 +277,7 @@ class _SellerListingCard extends ConsumerWidget {
               ),
               const SizedBox(width: 8),
               GruhaBadge(
-                label: statusLabel.replaceAllMapped(
-                    RegExp(r'(?<=[a-z])[A-Z]'), (m) => ' ${m[0]!.toLowerCase()}'),
+                label: TextCleaner.listingStatus(statusLabel),
                 tone: tone,
               ),
             ],
@@ -344,7 +337,7 @@ class _SellerListingCard extends ConsumerWidget {
               ),
               if (isVerified)
                 GruhaButton(
-                  label: 'Audit',
+                  label: 'History',
                   variant: GruhaButtonVariant.secondary,
                   size: GruhaButtonSize.sm,
                   expand: false,
@@ -501,13 +494,8 @@ class _PromoteSheetState extends ConsumerState<_PromoteSheet> {
 class _VerificationSheet extends ConsumerStatefulWidget {
   final String propertyId;
   final String title;
-  final bool isAgentOrAdmin;
 
-  const _VerificationSheet({
-    required this.propertyId,
-    required this.title,
-    required this.isAgentOrAdmin,
-  });
+  const _VerificationSheet({required this.propertyId, required this.title});
 
   @override
   ConsumerState<_VerificationSheet> createState() => _VerificationSheetState();
@@ -522,7 +510,6 @@ class _VerificationSheetState extends ConsumerState<_VerificationSheet> {
     'Other',
   ];
   String _docType = _docTypes.first;
-  final _reasonC = TextEditingController();
   bool _busy = false;
 
   /// The server accepts documents only after the team has asked for them.
@@ -531,12 +518,6 @@ class _VerificationSheetState extends ConsumerState<_VerificationSheet> {
 
   static bool _statusIs(String? status, String name) =>
       status?.replaceAll(' ', '').toLowerCase() == name;
-
-  @override
-  void dispose() {
-    _reasonC.dispose();
-    super.dispose();
-  }
 
   Future<void> _submitDocument() async {
     final picked = await openFile(
@@ -583,41 +564,6 @@ class _VerificationSheetState extends ConsumerState<_VerificationSheet> {
     }
   }
 
-  Future<void> _gateDecision({
-    required bool gate2,
-    required String decision,
-  }) async {
-    final reason = _reasonC.text.trim();
-    if (reason.isEmpty) {
-      context.showToast('Please enter a review reason', isError: true);
-      return;
-    }
-    setState(() => _busy = true);
-    try {
-      final svc = ref.read(engagementServiceProvider);
-      if (gate2) {
-        await svc.gate2Decision(widget.propertyId,
-            decision: decision, reason: reason);
-      } else {
-        await svc.gate1Decision(widget.propertyId,
-            decision: decision, reason: reason);
-      }
-      ref.invalidate(propertyDetailProvider(widget.propertyId));
-      ref.invalidate(sellerPropertiesProvider);
-      if (!mounted) return;
-      _reasonC.clear();
-      setState(() => _busy = false);
-      context.showToast('Decision recorded: $decision', isSuccess: true);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      context.showToast(
-        e is AppException ? e.message : 'Could not record decision.',
-        isError: true,
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final asyncDetail = ref.watch(propertyDetailProvider(widget.propertyId));
@@ -627,7 +573,7 @@ class _VerificationSheetState extends ConsumerState<_VerificationSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('3-Gate Verification', style: context.gType.h2),
+          Text('Verification', style: context.gType.h2),
           Text(
             widget.title,
             maxLines: 1,
@@ -649,7 +595,8 @@ class _VerificationSheetState extends ConsumerState<_VerificationSheet> {
                     GruhaBadge(
                       label: prop.verified
                           ? 'Verified'
-                          : (prop.listingStatusName ?? prop.verificationState),
+                          : TextCleaner.listingStatus(
+                              prop.listingStatusName ?? prop.verificationState),
                       tone: prop.verified
                           ? GruhaBadgeTone.emerald
                           : GruhaBadgeTone.amber,
@@ -669,7 +616,7 @@ class _VerificationSheetState extends ConsumerState<_VerificationSheet> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${ev.stage} · ${ev.decision}',
+                                  '${TextCleaner.words(ev.stage)} · ${TextCleaner.words(ev.decision)}',
                                   style: context.gType.bodyStrong
                                       .copyWith(fontSize: 12.5),
                                 ),
@@ -679,10 +626,6 @@ class _VerificationSheetState extends ConsumerState<_VerificationSheet> {
                                     style: context.gType.subtext
                                         .copyWith(fontSize: 12),
                                   ),
-                                Text(
-                                  '${ev.actorName} (${ev.actorRole})',
-                                  style: context.gType.caption,
-                                ),
                               ],
                             ),
                           ),
@@ -749,55 +692,6 @@ class _VerificationSheetState extends ConsumerState<_VerificationSheet> {
                             : 'Your listing is with our team. You can upload documents here once we ask for them.',
                         style: context.gType.subtext,
                       ),
-                    if (widget.isAgentOrAdmin &&
-                        (_statusIs(prop.listingStatusName, 'pending') ||
-                            _statusIs(prop.listingStatusName, 'pendingdocumentreview'))) ...[
-                      const SizedBox(height: 16),
-                      const GruhaDivider(),
-                      const SizedBox(height: 12),
-                      Text('Agent Gate Review', style: context.gType.label),
-                      const SizedBox(height: 6),
-                      GruhaTextField(
-                        controller: _reasonC,
-                        hint: 'Enter review notes / reason…',
-                        minLines: 2,
-                        maxLines: 3,
-                      ),
-                      const SizedBox(height: 10),
-                      if (_statusIs(prop.listingStatusName, 'pending'))
-                        GruhaButton(
-                          label: 'Request documents',
-                          size: GruhaButtonSize.sm,
-                          variant: GruhaButtonVariant.outline,
-                          isLoading: _busy,
-                          onPressed: () => _gateDecision(
-                            gate2: false,
-                            decision: 'RequestDocuments',
-                          ),
-                        )
-                      else
-                        GruhaButton(
-                          label: 'Approve documents',
-                          size: GruhaButtonSize.sm,
-                          isLoading: _busy,
-                          onPressed: () => _gateDecision(
-                            gate2: true,
-                            decision: 'Approve',
-                          ),
-                        ),
-                      const SizedBox(height: 8),
-                      GruhaButton(
-                        label: 'Reject Listing',
-                        size: GruhaButtonSize.sm,
-                        variant: GruhaButtonVariant.danger,
-                        isLoading: _busy,
-                        onPressed: () => _gateDecision(
-                          gate2: _statusIs(
-                              prop.listingStatusName, 'pendingdocumentreview'),
-                          decision: 'Reject',
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),

@@ -20,7 +20,7 @@ import '../../../properties/presentation/providers/property_provider.dart';
 /// - Signed-in user sees profile card + 3 stats (Saved, Visits, Compare)
 /// - Role-gated links match web exactly:
 ///     * Seller & Landlord Hub -> Owner, Builder, Admin (`Header.tsx:723`)
-///     * Agent Lead Pipeline   -> Agent, Admin (`Header.tsx:734`)
+///     * Lead Pipeline         -> Owner, Agent, Builder, Admin (`Header.tsx:734`)
 ///     * Enquiries             -> Owner, Agent, Builder, Admin
 /// - Account Role switcher lives inside `Edit Profile` sheet (like web tab)
 /// - Zero duplicates (`Post`, `Search Alerts`, `Gruha AI`, `Projects`, `Settings`)
@@ -290,7 +290,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       onTap: () => context.push('/dashboard?tab=enquiries'),
                     ),
                   ],
-                  if (user.isSellerHubRole) ...[
+                  if (user.isLister) ...[
                     const GruhaDivider(),
                     GruhaListRow(
                       leading: GruhaIcon(
@@ -303,7 +303,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       onTap: () => context.push('/seller'),
                     ),
                   ],
-                  if (user.isAgentOrAdmin) ...[
+                  if (user.isLister) ...[
                     const GruhaDivider(),
                     GruhaListRow(
                       leading: GruhaIcon(
@@ -311,7 +311,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         size: 17,
                         color: g.muted,
                       ),
-                      title: 'Agent Lead Pipeline',
+                      title: 'Lead Pipeline',
                       showChevron: true,
                       onTap: () => context.push('/agent'),
                     ),
@@ -519,14 +519,7 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
     final auth = ref.watch(authNotifierProvider);
     final currentPersona = auth.user?.persona ?? widget.user.persona;
     final rawCities = ref.watch(citiesProvider).valueOrNull ??
-        const <String>[
-          'Hyderabad',
-          'Bengaluru',
-          'Mumbai',
-          'Pune',
-          'Chennai',
-          'Visakhapatnam',
-        ];
+        const <String>['Hyderabad'];
     final cities = <String>[
       ...rawCities,
       if (!rawCities.contains(_city)) _city,

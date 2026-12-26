@@ -9,22 +9,28 @@ import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/engagement/data/engagement_service.dart';
 import '../extensions/context_extensions.dart';
 
-/// Custom-UI enquiry sheet matching web `ContactOwnerModal.tsx`.
+/// Custom-UI enquiry sheet matching web `ContactOwnerModal.tsx` (listings) and
+/// `ProjectEnquiryModal.tsx` (builder projects). Exactly one id is set.
 class SendEnquiryModal extends ConsumerStatefulWidget {
-  final String propertyId;
+  final String? propertyId;
+  final String? projectId;
+
+  /// Name of the listing or project.
   final String propertyTitle;
   final String? initialMessage;
 
   const SendEnquiryModal({
     super.key,
-    required this.propertyId,
+    this.propertyId,
+    this.projectId,
     required this.propertyTitle,
     this.initialMessage,
-  });
+  }) : assert((propertyId == null) != (projectId == null));
 
   static Future<void> show(
     BuildContext context, {
-    required String propertyId,
+    String? propertyId,
+    String? projectId,
     required String propertyTitle,
     String? initialMessage,
   }) {
@@ -33,6 +39,7 @@ class SendEnquiryModal extends ConsumerStatefulWidget {
       maxHeightFactor: 0.88,
       builder: (_) => SendEnquiryModal(
         propertyId: propertyId,
+        projectId: projectId,
         propertyTitle: propertyTitle,
         initialMessage: initialMessage,
       ),
@@ -110,6 +117,7 @@ class _SendEnquiryModalState extends ConsumerState<SendEnquiryModal> {
     try {
       await ref.read(engagementServiceProvider).sendEnquiry(
             propertyId: widget.propertyId,
+            projectId: widget.projectId,
             name: _nameC.text.trim(),
             phone: _phoneC.text.trim(),
             email: _emailC.text.trim(),
@@ -143,7 +151,7 @@ class _SendEnquiryModalState extends ConsumerState<SendEnquiryModal> {
                 GruhaModalSuccess(
                   title: 'Enquiry Sent',
                   message:
-                      'The property lister has been notified about your interest in ${widget.propertyTitle}.',
+                      'The ${widget.projectId != null ? 'builder' : 'property lister'} has been notified about your interest in ${widget.propertyTitle}.',
                 ),
                 const SizedBox(height: 18),
                 GruhaButton(
@@ -162,7 +170,12 @@ class _SendEnquiryModalState extends ConsumerState<SendEnquiryModal> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Send Direct Enquiry', style: context.gType.h2),
+                          Text(
+                            widget.projectId != null
+                                ? 'Contact Builder'
+                                : 'Send Direct Enquiry',
+                            style: context.gType.h2,
+                          ),
                           const SizedBox(height: 2),
                           Text(
                             widget.propertyTitle,

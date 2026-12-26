@@ -211,7 +211,7 @@ void main() {
           'title': 'E2E edited apartment $stamp',
           'price': 7600000,
         });
-        final p = await homes.getPropertyById(listingId);
+        final p = await homes.getPropertyById(listingId!);
         check(p.title.contains('edited') && p.price.round() == 7600000, 'not saved');
       });
       await step('document refused until the team asks', () async {
@@ -228,8 +228,8 @@ void main() {
         final file = File('${Directory.systemTemp.path}/e2e-doc-$stamp.pdf')
           ..writeAsStringSync('%PDF-1.4\n%%EOF');
         final u = await engage.uploadFiles([file], kind: 'documents', propertyId: listingId);
-        await engage.addDocuments(listingId, [(documentType: 'Ownership Proof', fileUrl: u.first)]);
-        final p = await homes.getPropertyById(listingId);
+        await engage.addDocuments(listingId!, [(documentType: 'Ownership Proof', fileUrl: u.first)]);
+        final p = await homes.getPropertyById(listingId!);
         check(p.documents.isNotEmpty, 'owner cannot see the document');
       });
     }
@@ -338,7 +338,7 @@ void main() {
     final agent = await register('agent', 2);
     if (agent != null) {
       await use(agent.$3);
-      await step('agent review: request documents, upload, approve', () async {
+      await step('agent uploads the requested documents', () async {
         final p = await homes.createProperty({
           'title': 'E2E agent listing $stamp',
           'type': 'Apartment',
@@ -351,16 +351,14 @@ void main() {
           'area': 1000,
           'description': 'A test listing created on this computer only.',
         });
-        await engage.gate1Decision(p.id, decision: 'RequestDocuments', reason: 'Need proof');
+        _setStatus(p.id, 'DocumentsPending'); // an admin does this in the admin app
         final file = File('${Directory.systemTemp.path}/e2e-agent-$stamp.pdf')
           ..writeAsStringSync('%PDF-1.4\n%%EOF');
         final u = await engage.uploadFiles([file], kind: 'documents', propertyId: p.id);
         await engage.addDocuments(p.id, [(documentType: 'Ownership Proof', fileUrl: u.first)]);
-        await engage.gate2Decision(p.id, decision: 'Approve', reason: 'Looks right');
         final after = await homes.getPropertyById(p.id);
-        check(after.listingStatusName == 'AwaitingFinalApproval' || after.listingStatusName == 'AwaitingApproval',
+        check(after.listingStatusName == 'AwaitingDocReview',
             'status is ${after.listingStatusName}');
-        check(after.reviewHistory.length >= 2, 'review history missing');
         await homes.deleteProperty(p.id);
       });
       await step('agent lead pipeline', () => engage.getOwnerEnquiries().then((_) => content.getAgentLeads()));
