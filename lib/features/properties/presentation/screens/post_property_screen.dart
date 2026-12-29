@@ -21,7 +21,7 @@ import '../widgets/property_location_picker_card.dart';
 
 /// Complete 5-step Post Property wizard matching web `/post-property`:
 /// - Fixes Commercial sub-type distinct selection bug!
-/// - Fixes AI description payload (`{'query': prompt}` via `aiRemoteDataSourceProvider`)!
+/// - AI description via `AiRemoteDataSource.describeListing` (never a search answer)
 /// - Sends real `latitude` & `longitude` from `PropertyLocationPickerCard`!
 /// - Uses live `citiesProvider` + `FormValidators` (`area >= 50`, title 4-100, desc <= 2000)!
 /// - Full PG Phase 1, Plot, Commercial & Residential fields + Amenities + Custom Amenity!
@@ -196,22 +196,22 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
     final price = _priceC.text.trim();
     final area = _areaC.text.trim();
     final label = _category == 'Commercial' ? _commercialSubtype : _type;
-    final prompt =
-        'Write a crisp, professional real estate listing description (under 150 words) for a $label for $_purpose in $loc, $_city. Area: $area sq.ft. Price: ₹$price. Key amenities: ${_amenities.take(6).join(", ")}.';
+    final deal = _purpose == 'Buy' ? 'Sale' : _purpose;
+    final bhkText = _category == 'Residential' ? '$_bhk BHK ' : '';
+    final prompt = [
+      'Write a crisp, professional real estate listing description (under 150 words) for a $bhkText$label for $deal in $loc, $_city.',
+      if (area.isNotEmpty) 'Area: $area sq.ft.',
+      if (price.isNotEmpty) 'Price: ₹$price.',
+      if (_amenities.isNotEmpty) 'Key amenities: ${_amenities.take(6).join(", ")}.',
+    ].join(' ');
     setState(() => _generatingAi = true);
     try {
-      // Fixed: sends {'query': prompt} via AiRemoteDataSource!
-      final res = await ref.read(aiRemoteDataSourceProvider).ask(prompt);
+      final text = await ref.read(aiRemoteDataSourceProvider).describeListing(prompt);
       if (!mounted) return;
       if (_titleC.text.trim().isEmpty) {
-        final bhkText = _category == 'Residential' ? '$_bhk BHK ' : '';
-        _titleC.text = '$bhkText$label for $_purpose in $loc';
+        _titleC.text = '$bhkText$label for $deal in $loc';
       }
-      if (res.text.trim().isNotEmpty) {
-        _descC.text = TextCleaner.plain(res.text.trim().length > 2000
-            ? res.text.trim().substring(0, 2000)
-            : res.text.trim());
-      }
+      _descC.text = TextCleaner.plain(text.length > 2000 ? text.substring(0, 2000) : text);
       setState(() => _generatingAi = false);
       context.showToast('AI draft generated!', isSuccess: true);
     } catch (e) {

@@ -125,6 +125,9 @@ class AiPropertyCard {
 
 abstract class AiRemoteDataSource {
   Future<AiAskResponse> ask(String query);
+
+  /// Listing copy written only from [facts].
+  Future<String> describeListing(String facts);
   Future<List<String>> getQuickPrompts();
 }
 
@@ -135,10 +138,22 @@ class AiRemoteDataSourceImpl implements AiRemoteDataSource {
   AiRemoteDataSourceImpl({required ApiClient client}) : _client = client;
 
   @override
-  Future<AiAskResponse> ask(String query) async {
+  Future<AiAskResponse> ask(String query) => _ask({'query': query});
+
+  @override
+  Future<String> describeListing(String facts) async {
+    final res = await _ask({'query': facts, 'purpose': 'description'});
+    // Anything else is a chat or search answer, which must never land in a listing.
+    if (res.actionType != 'description' || res.text.trim().isEmpty) {
+      throw const FormatException('No description returned');
+    }
+    return res.text.trim();
+  }
+
+  Future<AiAskResponse> _ask(Map<String, dynamic> payload) async {
     final res = await _client.post<dynamic>(
       '$_base/ask',
-      data: {'query': query},
+      data: payload,
       options: Options(receiveTimeout: const Duration(seconds: 35)),
     );
     final body = res.data;
